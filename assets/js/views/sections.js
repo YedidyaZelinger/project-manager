@@ -1,0 +1,201 @@
+// מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
+import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
+import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO } from '../util.js';
+import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts } from '../model.js';
+import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
+import { renderGantt, milestoneItems } from './gantt.js';
+
+// ===== פרטים כלליים =====
+export function detailsSection(p) {
+  const ed = canEditProject(p);
+  const codes = projCodes(p.id);
+  return `<div class="details-grid">
+    <div class="fld"><label>שם הפרויקט</label>${ii('projects', p, 'name', { editable: ed })}</div>
+    <div class="fld"><label>קטגוריה</label>${ii('projects', p, 'category_id', { options: opts(sortedCategories()), kind: 'select', editable: ed, emptyLabel: 'ללא קטגוריה' })}</div>
+    <div class="fld"><label>מנהל הפרויקט</label>${ii('projects', p, 'manager_contact_id', { options: opts(sortedContacts()), kind: 'select', editable: ed, emptyLabel: 'ללא מנהל' })}</div>
+    <div class="fld"><label>תאריך פתיחה</label>${ii('projects', p, 'open_date', { kind: 'date', editable: ed })}</div>
+    <div class="fld"><label>סטטוס</label>${ii('projects', p, 'status', { options: mapOpts(PROJECT_STATUS), kind: 'enum', editable: ed })}</div>
+    <div class="fld"><label>מצב (רמזור)</label>${ii('projects', p, 'health', { options: mapOpts(HEALTH), kind: 'enum', editable: ed, cls: 'health-sel h-' + p.health })}</div>
+    <div class="fld full"><label>תיאור</label>${ii('projects', p, 'description', { kind: 'textarea', editable: ed, rows: 2 })}</div>
+    <div class="fld full"><label>הערות / סטטוס נוכחי</label>${ii('projects', p, 'notes', { kind: 'textarea', editable: ed, rows: 3, placeholder: 'מה המצב העדכני בפרויקט?' })}</div>
+    <div class="fld full"><label>מספרי תב״ר / סעיפים תקציביים</label>
+      <div class="codes">
+        ${codes.map((c) => `<div class="code-row">${ii('budget_codes', c, 'code', { editable: ed, cls: 'code-in', placeholder: 'מספר' })}${ii('budget_codes', c, 'description', { editable: ed, placeholder: 'תיאור (לא חובה)' })}${ed ? `<button class="icon-btn" data-act="del-code" data-id="${c.id}" title="מחיקה">${icon('trash', 16)}</button>` : ''}</div>`).join('') || '<span class="muted">לא הוזן מספר תב״ר</span>'}
+        ${ed ? `<button class="btn btn-sm" data-act="add-code">${icon('plus', 14)} הוספת תב״ר</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===== הרשאות תקציביות =====
+export function budgetSection(p, { compact = false } = {}) {
+  const ed = canEditProject(p);
+  const auths = projAuths(p.id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const t = budgetTotals(auths);
+  const head = `<div class="budget-sum">
+      <div><span>מאושר</span><b>${fmtMoney(t.approved)}</b></div>
+      <div><span>ממתין לאישור</span><b>${fmtMoney(t.pending)}</b></div>
+      <div><span>דווח</span><b>${fmtMoney(t.reported)}</b><small>${pct(t.reported, t.approved)}%</small></div>
+      <div><span>התקבל</span><b>${fmtMoney(t.received)}</b><small>${pct(t.received, t.approved)}%</small></div>
+    </div>
+    <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
+  if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+  return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
+    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
+    <tbody>${auths.map((a) => {
+      const st = authStatus(a), x = authExpiry(a);
+      return `<tr>
+        <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td>`}
+        <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
+        <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
+        <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
+        <td>${ii('authorizations', a, 'amount_received', { kind: 'number', editable: ed, cls: 'money' })}</td>
+        <td>${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}</td>
+        <td><span class="pill ${st.cls}">${esc(st.label)}</span></td>
+        ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
+      </tr>`;
+    }).join('')}</tbody></table></div>
+    ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+}
+
+// ===== אבני דרך וגאנט =====
+export function milestonesSection(p, { showTable = true, compact = false } = {}) {
+  const ed = canEditProject(p);
+  const ms = projMilestones(p.id);
+  const gantt = renderGantt(milestoneItems(ms), { compact });
+  if (!showTable) return gantt;
+  const tasks = projTasks(p.id);
+  return gantt + (ms.length ? `<div class="tbl-wrap"><table class="tbl tbl-edit">
+    <thead><tr><th>אבן דרך</th><th>התחלה</th><th>יעד להשלמה</th><th>התקדמות %</th><th>משימות פתוחות</th>${ed ? '<th></th>' : ''}</tr></thead>
+    <tbody>${ms.map((m) => `<tr class="${isMilestoneOverdue(m) ? 'row-late' : ''}">
+      <td>${ii('milestones', m, 'name', { editable: ed })}</td>
+      <td>${ii('milestones', m, 'start_date', { kind: 'date', editable: ed })}</td>
+      <td>${ii('milestones', m, 'due_date', { kind: 'date', editable: ed })}</td>
+      <td class="prog-cell">${ii('milestones', m, 'progress', { kind: 'progress', editable: ed, cls: 'num-sm' })}<div class="mini-prog"><i style="width:${m.progress}%"></i></div></td>
+      <td class="c">${tasks.filter((t) => t.milestone_id === m.id && t.status !== 'done').length}</td>
+      ${ed ? `<td class="nowrap"><button class="icon-btn" data-act="ms-up" data-id="${m.id}" title="הזזה למעלה">${icon('up', 16)}</button><button class="icon-btn" data-act="del-ms" data-id="${m.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
+    </tr>`).join('')}</tbody></table></div>` : '') +
+    (ed ? `<button class="btn btn-sm" data-act="add-ms">${icon('plus', 14)} הוספת אבן דרך</button>` : '');
+}
+
+// ===== משימות =====
+export function tasksSection(p, { openOnly = false, hideMilestone = false } = {}) {
+  const ed = canEditProject(p);
+  const ms = projMilestones(p.id);
+  let tasks = projTasks(p.id);
+  if (openOnly) tasks = tasks.filter((t) => t.status !== 'done');
+  const groups = [...ms.map((m) => ({ m, items: tasks.filter((t) => t.milestone_id === m.id) })),
+    { m: null, items: tasks.filter((t) => !t.milestone_id || !ms.some((m) => m.id === t.milestone_id)) }].filter((g) => g.items.length);
+  const contactsOpts = opts(sortedContacts());
+  const msOpts = opts(ms);
+  const cols = (ed ? 6 : 5) - (hideMilestone ? 1 : 0);
+  const body = groups.map((g) => `<tr class="grp-row"><td colspan="${cols}">${esc(g.m ? g.m.name : 'ללא אבן דרך')}</td></tr>` +
+    g.items.sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')))
+      .map((t) => `<tr class="${t.status === 'done' ? 'row-done' : isTaskOverdue(t) ? 'row-late' : ''}">
+        <td>${ii('tasks', t, 'title', { editable: ed })}</td>
+        <td>${ii('tasks', t, 'responsible_contact_id', { options: contactsOpts, kind: 'select', editable: ed, emptyLabel: 'ללא אחראי' })}</td>
+        <td>${ii('tasks', t, 'due_date', { kind: 'date', editable: ed })}</td>
+        <td>${ii('tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', editable: ed, cls: 'st-sel st-' + t.status })}</td>
+        ${hideMilestone ? '' : `<td>${ii('tasks', t, 'milestone_id', { options: msOpts, kind: 'select', editable: ed, emptyLabel: 'ללא אבן דרך' })}</td>`}
+        ${ed ? `<td><button class="icon-btn" data-act="del-task" data-id="${t.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
+      </tr>`).join('')).join('');
+  return `${tasks.length ? `<div class="tbl-wrap"><table class="tbl tbl-edit tasks-tbl">
+    <thead><tr><th>משימה</th><th>אחראי</th><th>יעד</th><th>סטטוס</th>${hideMilestone ? '' : '<th>אבן דרך</th>'}${ed ? '<th></th>' : ''}</tr></thead>
+    <tbody>${body}</tbody></table></div>` : `<p class="muted">${openOnly ? 'אין משימות פתוחות.' : 'אין משימות.'}</p>`}
+    ${ed ? `<button class="btn btn-sm" data-act="add-task">${icon('plus', 14)} הוספת משימה</button>` : ''}`;
+}
+
+// ===== טיפול בפעולות =====
+export async function handleSectionAction(e, p) {
+  const b = e.target.closest('[data-act]');
+  if (!b) return false;
+  const id = b.dataset.id;
+  try {
+    switch (b.dataset.act) {
+      case 'add-code': await insert('budget_codes', { project_id: p.id, code: '' }); return true;
+      case 'del-code': if (await confirmBox('למחוק את מספר התב״ר?')) await remove('budget_codes', id); return true;
+      case 'add-auth': authForm(p); return true;
+      case 'del-auth': if (await confirmBox('למחוק את ההרשאה התקציבית?')) await remove('authorizations', id); return true;
+      case 'add-ms': msForm(p); return true;
+      case 'del-ms': if (await confirmBox('למחוק את אבן הדרך? המשימות שלה יישארו ללא אבן דרך.')) await remove('milestones', id); return true;
+      case 'ms-up': await moveMilestone(p, id); return true;
+      case 'add-task': taskForm(p); return true;
+      case 'del-task': if (await confirmBox('למחוק את המשימה?')) await remove('tasks', id); return true;
+    }
+  } catch (err) { toastErr(err); return true; }
+  return false;
+}
+
+async function moveMilestone(p, id) {
+  const ms = projMilestones(p.id);
+  const i = ms.findIndex((m) => m.id === id);
+  if (i <= 0) return;
+  // נרמול הסדר והחלפה
+  const order = ms.map((m) => m.id);
+  [order[i - 1], order[i]] = [order[i], order[i - 1]];
+  for (let k = 0; k < order.length; k++) {
+    const m = get('milestones', order[k]);
+    if (m.sort_order !== k) await update('milestones', m.id, { sort_order: k });
+  }
+}
+
+function authForm(p) {
+  formModal({
+    title: 'הרשאה תקציבית חדשה', wide: true,
+    fields: [
+      { name: 'source', label: 'מקור ההרשאה (משרד ממשלתי / גורם מממן)', required: true, full: true },
+      { name: 'description', label: 'תיאור', full: true },
+      { name: 'amount', label: 'סכום ההרשאה (₪)', type: 'number', required: true },
+      { name: 'expiry_date', label: 'תאריך תוקף', type: 'date' },
+      { name: 'is_approved', label: 'ההרשאה אושרה', type: 'checkbox' },
+      { name: 'amount_reported', label: 'סכום שדווח (₪)', type: 'number', value: 0 },
+      { name: 'amount_received', label: 'סכום שהתקבל (₪)', type: 'number', value: 0 },
+    ],
+    onSubmit: async (v) => { await insert('authorizations', { ...v, project_id: p.id }); toast('ההרשאה נוספה'); },
+  });
+}
+
+function msForm(p) {
+  const ms = projMilestones(p.id);
+  formModal({
+    title: 'אבן דרך חדשה',
+    fields: [
+      { name: 'name', label: 'שם אבן הדרך', required: true, full: true },
+      { name: 'start_date', label: 'תאריך התחלה', type: 'date' },
+      { name: 'due_date', label: 'יעד להשלמה', type: 'date', required: true },
+      { name: 'progress', label: 'התקדמות (%)', type: 'number', value: 0 },
+    ],
+    onSubmit: async (v) => {
+      if (v.start_date && v.due_date && v.start_date > v.due_date) throw new Error('תאריך ההתחלה אחרי תאריך היעד');
+      await insert('milestones', { ...v, progress: Math.max(0, Math.min(100, Math.round(v.progress || 0))), project_id: p.id, sort_order: ms.length });
+      toast('אבן הדרך נוספה');
+    },
+  });
+}
+
+export function taskForm(p, defaults = {}) {
+  formModal({
+    title: 'משימה חדשה' + (p ? ` – ${p.name}` : ''), wide: true,
+    fields: [
+      ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, options: opts(rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he'))) }]),
+      { name: 'title', label: 'המשימה', required: true, full: true },
+      { name: 'responsible_contact_id', label: 'גורם אחראי', type: 'select', options: opts(sortedContacts()), value: defaults.responsible_contact_id },
+      ...(canEditContacts() ? [{ name: 'new_contact', label: 'או: אחראי חדש', placeholder: 'שם (יתווסף לאנשי הקשר)' }] : []),
+      { name: 'due_date', label: 'תאריך יעד', type: 'date' },
+      ...(p ? [{ name: 'milestone_id', label: 'אבן דרך', type: 'select', options: opts(projMilestones(p.id)), emptyLabel: 'ללא אבן דרך' }] : []),
+      { name: 'notes', label: 'הערות', type: 'textarea', full: true, rows: 2 },
+    ],
+    onSubmit: async (v) => {
+      let resp = v.responsible_contact_id;
+      if (v.new_contact) resp = (await insert('contacts', { name: v.new_contact })).id;
+      await insert('tasks', {
+        project_id: p ? p.id : v.project_id, title: v.title, responsible_contact_id: resp,
+        due_date: v.due_date, milestone_id: v.milestone_id || null, notes: v.notes || null, status: 'open',
+      });
+      toast('המשימה נוספה');
+    },
+  });
+}
+
+export const todayStr = todayISO;

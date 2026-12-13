@@ -1,0 +1,172 @@
+// ישיבות סטטוס: רשימה, הגדרה, מצע לדיון ופרוטוקול
+import { rows, get, insert, update, remove, canEditAll } from '../api.js';
+import { esc, fmtDate, fmtTime, fmtMoney, PROJECT_STATUS, HEALTH, TASK_STATUS, isTaskOverdue, todayISO, isMilestoneOverdue } from '../util.js';
+import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible } from '../model.js';
+import { icon, formModal, confirmBox, toast, toastErr, emptyState, downloadBlob } from '../ui.js';
+import { buildAgenda, buildProtocol, loadDocx } from '../docs.js';
+
+const STATUS = { planned: 'מתוכננת', in_progress: 'מתקיימת עכשיו', closed: 'הסתיימה' };
+
+export function renderMeetings(el) {
+  const list = [...rows('meetings')].sort((a, b) => String(b.meeting_date).localeCompare(String(a.meeting_date)) || String(b.start_time || '').localeCompare(String(a.start_time || '')));
+  const upcoming = list.filter((m) => m.status !== 'closed');
+  const past = list.filter((m) => m.status === 'closed');
+  const item = (m) => `<a class="meet-item" href="#/meeting/${m.id}">
+    <div><b>${esc(m.subject)}</b><div class="muted">${fmtDate(m.meeting_date)}${m.start_time ? ` · ${fmtTime(m.start_time)}–${fmtTime(m.end_time)}` : ''}${m.location ? ` · ${esc(m.location)}` : ''}</div></div>
+    <div class="meet-meta"><span>${m.project_ids.length} פרויקטים</span><span class="pill ${m.status === 'in_progress' ? 'st-orange' : m.status === 'closed' ? 'st-gray' : 'st-blue'}">${STATUS[m.status]}</span></div></a>`;
+  el.innerHTML = `<div class="page-head"><h1>ישיבות סטטוס</h1>
+    <div class="head-actions">${canEditAll() ? `<button class="btn btn-primary" data-act="new">${icon('plus')} ישיבה חדשה</button>` : ''}</div></div>
+    <div class="card"><h2>ישיבות קרובות</h2>${upcoming.length ? upcoming.map(item).join('') : '<p class="muted">אין ישיבות מתוכננות.</p>'}</div>
+    <div class="card"><h2>ישיבות שהתקיימו</h2>${past.length ? past.map(item).join('') : '<p class="muted">עדיין אין.</p>'}</div>`;
+  el.onclick = (e) => { if (e.target.closest('[data-act="new"]')) meetingForm(); };
+}
+
+export function meetingForm(m = null) {
+  formModal({
+    title: m ? 'עריכת פרטי הישיבה' : 'ישיבת סטטוס חדשה', wide: true,
+    fields: [
+      { name: 'subject', label: 'נושא', required: true, full: true, value: m?.subject || 'ישיבת סטטוס פרויקטים' },
+      { name: 'meeting_date', label: 'מועד הדיון', type: 'date', required: true, value: m?.meeting_date || todayISO() },
+      { name: 'location', label: 'מקום', value: m?.location || '' },
+      { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
+      { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
+      { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') })), value: m?.participant_ids || [] },
+      { name: 'project_ids', label: 'פרויקטים לדיון (לפי סדר ההצגה)', type: 'order', options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name })), value: m?.project_ids || [] },
+    ],
+    submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
+    onSubmit: async (v) => {
+      if (v.start_time && v.end_time && v.start_time >= v.end_time) throw new Error('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
+      if (!v.project_ids.length) throw new Error('יש לבחור לפחות פרויקט אחד לדיון');
+      if (m) { await update('meetings', m.id, v); toast('הישיבה עודכנה'); }
+      else { const n = await insert('meetings', v); toast('הישיבה נוצרה'); location.hash = `#/meeting/${n.id}`; }
+    },
+  });
+}
+
+export function renderMeeting(el, [id]) {
+  const m = get('meetings', id);
+  if (!m) { el.innerHTML = emptyState('הישיבה לא נמצאה.', '<a class="btn" href="#/meetings">לרשימת הישיבות</a>'); return; }
+  const ed = canEditAll();
+  const participants = m.participant_ids.map((cid) => get('contacts', cid)).filter(Boolean);
+  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
+  const slots = timeSlots(m, projects.length);
+  el.innerHTML = `<div class="crumbs"><a href="#/meetings">ישיבות סטטוס</a></div>
+  <div class="page-head"><h1>${esc(m.subject)}</h1><span class="pill ${m.status === 'in_progress' ? 'st-orange' : m.status === 'closed' ? 'st-gray' : 'st-blue'}">${STATUS[m.status]}</span></div>
+  <div class="meet-actions">
+    ${ed && m.status !== 'closed' ? `<button class="btn btn-primary btn-lg" data-act="run">${icon('play')} ${m.status === 'in_progress' ? 'חזרה לישיבה' : 'התחלת הישיבה'}</button>` : ''}
+    ${m.status === 'closed' ? `<button class="btn btn-primary" data-act="protocol">${icon('download')} הורדת הפרוטוקול</button>` : ''}
+    <button class="btn" data-act="agenda">${icon('download')} הורדת מצע לדיון</button>
+    <button class="btn" data-act="mail">${icon('mail')} מצע במייל</button>
+    ${m.status === 'closed' ? `<a class="btn" href="#/meeting/${m.id}/run">${icon('meeting')} צפייה בשקפים</a>` : ''}
+    ${ed ? `<button class="btn" data-act="edit">${icon('edit')} עריכה</button>` : ''}
+    ${ed && m.status === 'closed' ? `<button class="btn" data-act="reopen">פתיחה מחדש</button>` : ''}
+    ${ed ? `<button class="btn btn-ghost-danger" data-act="delete">${icon('trash')} מחיקה</button>` : ''}
+  </div>
+  <div class="grid-2">
+    <div class="card"><h2>פרטי הישיבה</h2>
+      <p><b>מועד:</b> ${fmtDate(m.meeting_date)}</p>
+      <p><b>שעות:</b> ${m.start_time ? `${fmtTime(m.start_time)} – ${fmtTime(m.end_time)}` : '—'}</p>
+      <p><b>מקום:</b> ${esc(m.location || '—')}</p>
+      <h3 class="sub">משתתפים (${participants.length})</h3>
+      ${participants.length ? `<ul class="plain">${participants.map((c) => `<li>${esc(c.name)}${c.title ? ` <span class="muted">– ${esc(c.title)}</span>` : ''}${c.email ? '' : ' <span class="muted">(אין מייל)</span>'}</li>`).join('')}</ul>` : '<p class="muted">לא נבחרו משתתפים.</p>'}
+    </div>
+    <div class="card"><h2>סדר היום</h2>
+      <ol class="agenda-list">${projects.map((p, i) => {
+        const s = projectSummary(p);
+        const n = rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === p.id);
+        return `<li><a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>
+          <div class="muted">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${s.openTasks} משימות פתוחות${slots[i] ? ` · ${slots[i]}` : ''}</div>
+          ${m.status === 'closed' && n && (n.notes || n.decisions) ? `<div class="agenda-notes">${n.notes ? `<div><b>דיון:</b> ${esc(n.notes)}</div>` : ''}${n.decisions ? `<div><b>החלטות:</b> ${esc(n.decisions)}</div>` : ''}</div>` : ''}
+        </li>`;
+      }).join('')}</ol>
+    </div>
+  </div>`;
+
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    try {
+      switch (b.dataset.act) {
+        case 'run':
+          if (m.status === 'planned') await update('meetings', m.id, { status: 'in_progress' });
+          location.hash = `#/meeting/${m.id}/run`; break;
+        case 'agenda': await downloadAgenda(m); break;
+        case 'mail': mailAgenda(m); break;
+        case 'protocol': await downloadProtocol(m); break;
+        case 'edit': meetingForm(m); break;
+        case 'reopen': await update('meetings', m.id, { status: 'in_progress', closed_at: null }); break;
+        case 'delete':
+          if (await confirmBox('למחוק את הישיבה וכל הסיכומים שנרשמו בה?')) { await remove('meetings', m.id); location.hash = '#/meetings'; }
+          break;
+      }
+    } catch (err) { toastErr(err); }
+  };
+}
+
+// חלוקת זמן שווה בין הפרויקטים
+function timeSlots(m, n) {
+  if (!m.start_time || !m.end_time || !n) return [];
+  const toMin = (t) => { const [h, mm] = String(t).split(':').map(Number); return h * 60 + mm; };
+  const s = toMin(m.start_time), e = toMin(m.end_time);
+  if (e <= s) return [];
+  const per = (e - s) / n;
+  const f = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(Math.round(x % 60)).padStart(2, '0')}`;
+  return Array.from({ length: n }, (_, i) => `${f(s + per * i)}–${f(s + per * (i + 1))}`);
+}
+
+function baseData(m) {
+  return {
+    subject: m.subject, date: fmtDate(m.meeting_date), from: fmtTime(m.start_time), to: fmtTime(m.end_time), location: m.location || '',
+    participants: m.participant_ids.map((cid) => get('contacts', cid)).filter(Boolean).map((c) => ({ name: c.name, title: c.title || '', email: c.email || '' })),
+  };
+}
+
+const fileName = (prefix, m) => `${prefix} - ${m.subject} - ${m.meeting_date}.docx`.replace(/[\\/:*?"<>|]/g, '-');
+
+export async function downloadAgenda(m) {
+  const d = await loadDocx();
+  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
+  const slots = timeSlots(m, projects.length);
+  const data = { ...baseData(m), items: projects.map((p, i) => { const s = projectSummary(p); return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: slots[i] || '' }; }) };
+  downloadBlob(await d.Packer.toBlob(buildAgenda(d, data)), fileName('מצע לדיון', m));
+}
+
+export function agendaText(m) {
+  const b = baseData(m);
+  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
+  const slots = timeSlots(m, projects.length);
+  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום:\n${projects.map((p, i) => `${i + 1}. ${p.name}${slots[i] ? ` (${slots[i]})` : ''}`).join('\n')}\n\nבברכה`;
+}
+
+function mailAgenda(m) {
+  const emails = m.participant_ids.map((cid) => get('contacts', cid)?.email).filter(Boolean);
+  const href = `mailto:${emails.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent('מצע לדיון: ' + m.subject + ' – ' + fmtDate(m.meeting_date))}&body=${encodeURIComponent(agendaText(m))}`;
+  const missing = m.participant_ids.length - emails.length;
+  if (missing > 0) toast(`ל-${missing} משתתפים אין כתובת מייל באנשי הקשר`, 'err');
+  location.href = href;
+}
+
+export async function downloadProtocol(m) {
+  const d = await loadDocx();
+  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
+  const notesOf = (pid) => rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === pid) || {};
+  // אחראים: המשתתפים + אחראי המשימות בפרויקטים שנדונו. המשימות: מכלל הפרויקטים.
+  const responsibleIds = new Set(m.participant_ids);
+  rows('tasks').filter((t) => t.status !== 'done' && m.project_ids.includes(t.project_id) && t.responsible_contact_id).forEach((t) => responsibleIds.add(t.responsible_contact_id));
+  const groups = openTasksByResponsible().filter((g) => g.contactId && responsibleIds.has(g.contactId));
+  for (const cid of m.participant_ids) if (!groups.some((g) => g.contactId === cid) && get('contacts', cid)) groups.push({ contactId: cid, name: contactName(cid), tasks: [] });
+  const unassigned = openTasksByResponsible(m.project_ids).find((g) => !g.contactId);
+  if (unassigned) groups.push({ ...unassigned, name: 'ללא אחראי (בפרויקטים שנדונו)' });
+  const data = {
+    ...baseData(m),
+    generalNotes: m.general_notes || '',
+    projects: projects.map((p) => {
+      const s = projectSummary(p); const n = notesOf(p.id);
+      return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress,
+        budget: { approved: fmtMoney(s.budget.approved), reported: fmtMoney(s.budget.reported), received: fmtMoney(s.budget.received) },
+        notes: n.notes || '', decisions: n.decisions || '', lateMilestones: rows('milestones').filter((x) => x.project_id === p.id && isMilestoneOverdue(x)).length };
+    }),
+    byResponsible: groups.map((g) => ({ name: g.name, tasks: g.tasks.map((t) => ({ title: t.title, project: get('projects', t.project_id)?.name || '', due: fmtDate(t.due_date), late: isTaskOverdue(t), status: TASK_STATUS[t.status] })) })),
+  };
+  downloadBlob(await d.Packer.toBlob(buildProtocol(d, data)), fileName('פרוטוקול', m));
+}
