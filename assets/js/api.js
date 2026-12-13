@@ -35,7 +35,7 @@ function supabaseBackend() {
       const { data: s } = await sb.auth.getSession();
       const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token || SUPABASE_KEY}` },
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, ...(s.session ? { Authorization: `Bearer ${s.session.access_token}` } : {}) },
         body: JSON.stringify({ action, ...payload }),
       });
       const body = await res.json().catch(() => ({}));
