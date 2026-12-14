@@ -29,6 +29,9 @@ const P = {
   full: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
   money: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
 };
 export const icon = (name, size = 18) =>
   `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
@@ -121,22 +124,27 @@ function fieldHtml(f) {
       break;
     }
     case 'order': {
-      // רשימה מסודרת: הפריטים שנבחרו (עם סדר) + חיפוש ובחירה מתוך רשימה נגללת
-      const selected = (v || []).map(String);
+      // רשימה מסודרת: חיפוש/הוספה (בודד, הכל, לפי קטגוריה) + סדר. במצב agenda: דקות לכל פריט והפסקות
+      const items = (v || []).map((x) => (typeof x === 'string' ? { type: 'project', id: x } : x));
       const optMap = new Map((f.options || []).map((o) => [String(o.value), o]));
-      input = `<div class="order-field" data-name="${f.name}">
+      const chosenIds = new Set(items.filter((x) => x.type === 'project').map((x) => String(x.id)));
+      const listHtml = items.filter((x) => x.type === 'break' || optMap.has(String(x.id)))
+        .map((x) => orderItem(x.type === 'break' ? { type: 'break', minutes: x.minutes, label: x.label } : { type: 'project', id: x.id, label: optMap.get(String(x.id)).label, minutes: x.minutes, manual: x.manual }, f.agenda)).join('');
+      input = `<div class="order-field ${f.agenda ? 'agenda' : ''}" data-name="${f.name}">
         <div class="order-bulk">
           <button type="button" class="btn btn-sm" data-bulk="all">הוספת כל הפרויקטים</button>
+          ${f.agenda ? `<button type="button" class="btn btn-sm" data-bulk="break">☕ הוספת הפסקה</button>` : ''}
           <button type="button" class="btn btn-sm" data-bulk="clear">ניקוי הרשימה</button>
         </div>
         ${(f.groups || []).length ? `<div class="order-groups"><span class="muted">הוספה לפי קטגוריה:</span>${f.groups.map((g) => `<button type="button" class="cat-tag grp-btn" style="--c:${esc(g.color || '#64748b')}" data-group="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>` : ''}
         <div class="order-add">
           <input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">
-          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" ${selected.includes(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
+          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
             <div class="pool-empty muted" hidden>לא נמצאו פרויקטים</div></div>
         </div>
-        <div class="order-head">סדר ההצגה בישיבה · נבחרו <b class="order-count">${selected.filter((x) => optMap.has(x)).length}</b> (אפשר לשנות סדר בחיצים)</div>
-        <ol class="order-list">${selected.filter((x) => optMap.has(x)).map((x) => orderItem(x, optMap.get(x).label)).join('')}</ol>
+        <div class="order-head">סדר ${f.agenda ? 'הדיון' : 'ההצגה'} · נבחרו <b class="order-count">${chosenIds.size}</b> פרויקטים (אפשר לשנות סדר בחיצים)
+          ${f.agenda ? `<div class="agenda-sum"><span class="agenda-total"></span><button type="button" class="btn btn-sm" data-bulk="split">חלוקת הזמן שווה בין הפרויקטים</button></div>` : ''}</div>
+        <ol class="order-list">${listHtml}</ol>
       </div>`;
       break;
     }
@@ -146,18 +154,60 @@ function fieldHtml(f) {
   return `<div class="${cls}"><label for="${id}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
 }
 
-const orderItem = (value, label) => `<li data-value="${esc(value)}"><span class="order-name">${esc(label)}</span>
+const orderItem = (it, agenda) => `<li data-type="${it.type}" data-value="${esc(it.type === 'break' ? 'break' : it.id)}" ${it.manual ? 'data-manual="1"' : ''} class="${it.type === 'break' ? 'is-break' : ''}">
+  <span class="order-name">${it.type === 'break' ? `☕ <input class="break-label" value="${esc(it.label || 'הפסקה')}" aria-label="שם ההפסקה">` : esc(it.label)}</span>
+  ${agenda ? `<span class="order-min"><input type="number" min="0" step="1" inputmode="numeric" value="${esc(it.minutes ?? (it.type === 'break' ? 10 : 0))}" aria-label="דקות"> דק׳<span class="order-time"></span></span>` : ''}
   <span class="order-btns"><button type="button" class="icon-btn sm" data-up title="למעלה">${icon('up', 14)}</button><button type="button" class="icon-btn sm" data-down title="למטה">${icon('down', 14)}</button><button type="button" class="icon-btn sm" data-del title="הסרה">${icon('close', 14)}</button></span></li>`;
+
+const toMin = (t) => { if (!t) return null; const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+const fmtMin = (x) => `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(Math.round(x % 60)).padStart(2, '0')}`;
 
 function wireOrderFields(root) {
   root.querySelectorAll('.order-field').forEach((of) => {
+    const agenda = of.classList.contains('agenda');
+    const form = of.closest('form');
     const list = of.querySelector('.order-list');
     const pool = of.querySelector('.order-pool');
     const search = of.querySelector('.order-search');
     const count = of.querySelector('.order-count');
-    const refresh = () => {
+    const total = () => {
+      const s = toMin(form?.querySelector('[name=start_time]')?.value), e = toMin(form?.querySelector('[name=end_time]')?.value);
+      return s != null && e != null && e > s ? { s, e, len: e - s } : null;
+    };
+    // חלוקה אוטומטית של הזמן שנותר בין הפרויקטים שלא נקבע להם זמן ידנית
+    const autoSplit = (force = false) => {
+      if (!agenda) return;
+      const t = total(); if (!t) return;
+      const lis = [...list.children];
+      const fixed = lis.filter((li) => li.dataset.type === 'break' || (!force && li.dataset.manual));
+      const free = lis.filter((li) => !fixed.includes(li));
+      if (force) lis.forEach((li) => delete li.dataset.manual);
+      const used = fixed.reduce((a, li) => a + (Number(li.querySelector('.order-min input').value) || 0), 0);
+      const rest = Math.max(0, t.len - used);
+      if (!free.length) return;
+      const per = Math.max(1, Math.floor(rest / free.length));
+      free.forEach((li, i) => { li.querySelector('.order-min input').value = i === free.length - 1 ? Math.max(1, rest - per * (free.length - 1)) : per; });
+    };
+    const schedule = () => {
+      if (!agenda) return;
+      const t = total();
+      let cur = t ? t.s : null, sum = 0;
+      for (const li of list.children) {
+        const m = Number(li.querySelector('.order-min input').value) || 0;
+        sum += m;
+        const el = li.querySelector('.order-time');
+        el.textContent = cur != null ? ` · ${fmtMin(cur)}–${fmtMin(cur + m)}` : '';
+        if (cur != null) cur += m;
+      }
+      const tot = of.querySelector('.agenda-total');
+      if (tot) {
+        tot.textContent = t ? `מתוכנן: ${sum} דק׳ מתוך ${t.len} דק׳ של הישיבה` : `סה"כ ${sum} דק׳ (כדי לחשב שעות, הגדירו "משעה" ו"עד שעה")`;
+        tot.className = 'agenda-total' + (t && sum > t.len ? ' late-txt' : '');
+      }
+    };
+    const refresh = (resplit = true) => {
       const q = search.value.trim().toLowerCase();
-      const chosen = new Set([...list.children].map((li) => li.dataset.value));
+      const chosen = new Set([...list.children].filter((li) => li.dataset.type !== 'break').map((li) => li.dataset.value));
       let shown = 0;
       pool.querySelectorAll('.pool-item').forEach((b) => {
         const vis = !chosen.has(b.dataset.value) && (!q || b.textContent.toLowerCase().includes(q));
@@ -165,21 +215,22 @@ function wireOrderFields(root) {
       });
       pool.querySelector('.pool-empty').hidden = shown > 0;
       count.textContent = chosen.size;
+      if (resplit) autoSplit();
+      schedule();
     };
-    search.addEventListener('input', refresh);
+    search.addEventListener('input', () => refresh(false));
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pool.querySelector('.pool-item:not([hidden])')?.click(); } });
-    const add = (b) => list.insertAdjacentHTML('beforeend', orderItem(b.dataset.value, b.querySelector('.pool-name').textContent));
-    const chosenSet = () => new Set([...list.children].map((li) => li.dataset.value));
-    pool.onclick = (e) => {
-      const b = e.target.closest('.pool-item'); if (!b) return;
-      add(b); refresh();
-    };
+    const add = (b) => list.insertAdjacentHTML('beforeend', orderItem({ type: 'project', id: b.dataset.value, label: b.querySelector('.pool-name').textContent }, agenda));
+    pool.onclick = (e) => { const b = e.target.closest('.pool-item'); if (!b) return; add(b); refresh(); };
     of.addEventListener('click', (e) => {
       const bulk = e.target.closest('[data-bulk]');
       const grp = e.target.closest('[data-group]');
       if (!bulk && !grp) return;
-      const chosen = chosenSet();
-      if (bulk?.dataset.bulk === 'clear') { list.innerHTML = ''; refresh(); return; }
+      const mode = bulk?.dataset.bulk;
+      if (mode === 'clear') { list.innerHTML = ''; refresh(); return; }
+      if (mode === 'split') { autoSplit(true); schedule(); return; }
+      if (mode === 'break') { list.insertAdjacentHTML('beforeend', orderItem({ type: 'break', minutes: 10, label: 'הפסקה' }, true)); refresh(); list.lastElementChild.scrollIntoView({ block: 'nearest' }); return; }
+      const chosen = new Set([...list.children].map((li) => li.dataset.value));
       let n = 0;
       pool.querySelectorAll('.pool-item').forEach((b) => {
         if (chosen.has(b.dataset.value)) return;
@@ -191,10 +242,16 @@ function wireOrderFields(root) {
     });
     list.onclick = (e) => {
       const li = e.target.closest('li'); if (!li) return;
-      if (e.target.closest('[data-up]') && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
-      if (e.target.closest('[data-down]') && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+      if (e.target.closest('[data-up]') && li.previousElementSibling) { list.insertBefore(li, li.previousElementSibling); schedule(); }
+      if (e.target.closest('[data-down]') && li.nextElementSibling) { list.insertBefore(li.nextElementSibling, li); schedule(); }
       if (e.target.closest('[data-del]')) { li.remove(); refresh(); }
     };
+    list.addEventListener('input', (e) => {
+      if (e.target.closest('.order-min')) { const li = e.target.closest('li'); if (li.dataset.type !== 'break') li.dataset.manual = '1'; schedule(); }
+    });
+    list.addEventListener('change', (e) => { if (e.target.closest('.order-min') && e.target.closest('li').dataset.type === 'break') { autoSplit(); schedule(); } });
+    form?.querySelectorAll('[name=start_time],[name=end_time]').forEach((el) => el.addEventListener('change', () => { autoSplit(); schedule(); }));
+    schedule();
   });
 }
 
@@ -204,7 +261,15 @@ function readForm(form, fields) {
     if (f.type === 'multiselect') {
       out[f.name] = [...form.querySelectorAll(`.checklist[data-name="${f.name}"] input:checked`)].map((i) => i.value);
     } else if (f.type === 'order') {
-      out[f.name] = [...form.querySelectorAll(`.order-field[data-name="${f.name}"] li`)].map((li) => li.dataset.value);
+      const lis = [...form.querySelectorAll(`.order-field[data-name="${f.name}"] .order-list > li`)];
+      out[f.name] = f.agenda
+        ? lis.map((li) => {
+          const minutes = Math.max(0, Math.round(Number(li.querySelector('.order-min input').value) || 0));
+          return li.dataset.type === 'break'
+            ? { type: 'break', minutes, label: li.querySelector('.break-label').value.trim() || 'הפסקה' }
+            : { type: 'project', id: li.dataset.value, minutes, ...(li.dataset.manual ? { manual: true } : {}) };
+        })
+        : lis.map((li) => li.dataset.value);
     } else if (f.type === 'checkbox') {
       out[f.name] = form.querySelector(`[name="${f.name}"]`).checked;
     } else {

@@ -63,7 +63,9 @@ export function buildAgenda(d, data) {
     ...(data.participants.length ? data.participants.map((p) => para(`• ${p.name}${p.title ? ` – ${p.title}` : ''}`)) : [para('—')]),
     h2('סדר היום'),
     table(['#', 'פרויקט', 'מנהל', 'סטטוס', 'התקדמות', 'משימות פתוחות', 'זמן'],
-      data.items.map((it, i) => [String(i + 1), it.name, it.manager || '—', `${it.status} · ${it.health}`, it.progress == null ? '—' : it.progress + '%', `${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`, it.slot || '']),
+      (() => { let n = 0; return data.items.map((it) => (it.isBreak
+        ? [{ text: '', fill: 'F1F5F9' }, { text: it.name, fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: it.slot || '', fill: 'F1F5F9' }]
+        : [String(++n), it.name, it.manager || '—', `${it.status} · ${it.health}`, it.progress == null ? '—' : it.progress + '%', `${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`, it.slot || ''])); })(),
       [5, 26, 15, 16, 11, 13, 14]),
     spacer(),
     para(run('המצע הופק ממערכת ניהול הפרויקטים.', { size: 18, color: '6B7280' }), { before: 200 }),
@@ -90,9 +92,10 @@ export function buildProtocol(d, data) {
     children.push(para([run('מנהל: ', { bold: true }), run(p.manager || '—'), run('   סטטוס: ', { bold: true }), run(`${p.status} · ${p.health}`), run('   התקדמות: ', { bold: true }), run(p.progress == null ? '—' : p.progress + '%')]));
     children.push(para([run('תקציב: ', { bold: true }), run(`מאושר ${p.budget.approved} · דווח ${p.budget.reported} · התקבל ${p.budget.received}`)]));
     if (p.lateMilestones) children.push(para(run(`אבני דרך באיחור: ${p.lateMilestones}`, { color: 'B91C1C' })));
+    if (p.skipped) children.push(para(run('הפרויקט לא נדון בישיבה זו (דילוג).', { bold: true, color: 'B45309' })));
     if (p.notes) { children.push(para(run('עיקרי הדיון:', { bold: true }))); children.push(...lines(p.notes)); }
     if (p.decisions) { children.push(para(run('החלטות:', { bold: true }))); children.push(...lines(p.decisions)); }
-    if (!p.notes && !p.decisions) children.push(para(run('לא נרשמו הערות.', { color: '6B7280' })));
+    if (!p.notes && !p.decisions && !p.skipped) children.push(para(run('לא נרשמו הערות.', { color: '6B7280' })));
   });
   children.push(h2('רשימת משימות לפי גורם אחראי'));
   children.push(para(run('משימות פתוחות מכלל הפרויקטים, נכון למועד סיום הישיבה.', { size: 20, color: '6B7280' })));

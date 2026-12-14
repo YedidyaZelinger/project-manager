@@ -310,7 +310,8 @@ body.modal-open { overflow: hidden; }
 body.presenting .side, body.presenting .topbar, body.presenting .bottom-nav { display: none !important; }
 body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .run { display: flex; flex-direction: column; min-height: 100vh; }
-.run-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--pri); color: #fff; flex-wrap: wrap; }
+.run-top { position: sticky; top: 0; z-index: 10; }
+.run-bar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--pri); color: #fff; flex-wrap: wrap; }
 .run-bar .btn { margin: 0; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: #fff; }
 .run-title { font-size: 16px; }
 .slide-sel { font: inherit; padding: 5px 8px; border-radius: 6px; border: none; max-width: 340px; flex: 1; min-width: 140px; }
@@ -345,10 +346,65 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .task-mini li { border-bottom: 1px dashed var(--line); font-size: 14px; }
 .end-box { text-align: center; margin-top: 28px; }
 
+/* ===== סדר יום בטופס הישיבה ===== */
+.order-list li.is-break { background: #fff7ed; border-radius: 6px; padding: 3px 6px; list-style: none; margin-right: -18px; }
+.order-list .break-label { font: inherit; border: 1px dashed #fdba74; border-radius: 6px; padding: 2px 6px; width: 140px; background: #fff; }
+.order-min { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink2); margin-right: 8px; vertical-align: middle; }
+.order-list .order-min input { width: 62px; font: inherit; font-size: 14px; padding: 3px 6px; border: 1px solid var(--line2); border-radius: 6px; text-align: center; }
+.order-time { color: var(--muted); white-space: nowrap; }
+.agenda-sum { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; color: var(--ink); font-size: 13.5px; }
+.agenda-sum .btn-sm { margin-top: 0; }
+.agenda-break { color: #c2410c; list-style: none; margin-right: -4px; }
+.agenda-break a { color: #c2410c; }
+
+/* ===== מצב ישיבה: פס סדר יום, שעון, כותרת פרויקט ===== */
+.agenda-strip { display: flex; gap: 3px; padding: 6px 10px; background: #e8edf7; border-bottom: 1px solid var(--line2); overflow-x: auto; scrollbar-width: thin; }
+.as-seg { flex: 1 1 0; min-width: 70px; max-width: 260px; border: none; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 12.5px; background: #fff; color: var(--ink2); cursor: pointer; text-align: right; box-shadow: inset 0 0 0 1px var(--line2); }
+.as-seg span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-seg:hover { box-shadow: inset 0 0 0 2px var(--pri2); }
+.as-seg.past { background: #dbe4f3; color: #475569; }
+.as-seg.on { background: var(--pri2); color: #fff; font-weight: 600; box-shadow: none; }
+.as-seg.skipped { background: repeating-linear-gradient(135deg, #f1f5f9 0 6px, #e2e8f0 6px 12px); color: #94a3b8; text-decoration: line-through; }
+.as-seg.is-break { min-width: 36px; max-width: 60px; flex-grow: 0 !important; text-align: center; background: #ffedd5; box-shadow: inset 0 0 0 1px #fdba74; }
+.as-seg.is-break.on { background: #ea580c; }
+.as-edge { flex: 0 0 auto; min-width: 0; background: #f8fafc; }
+.run-timer { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, .14); border-radius: 8px; padding: 3px 6px 3px 10px; font-variant-numeric: tabular-nums; }
+.run-timer .t-val { font-size: 20px; font-weight: 700; letter-spacing: .5px; direction: ltr; }
+.run-timer .t-plan { font-size: 13px; opacity: .8; direction: ltr; }
+.run-timer .t-bar { width: 70px; height: 6px; background: rgba(255, 255, 255, .25); border-radius: 99px; overflow: hidden; }
+.run-timer .t-bar i { display: block; height: 100%; background: #4ade80; }
+.run-timer.warn { background: #f59e0b; } .run-timer.warn .t-bar i { background: #fff; }
+.run-timer.over { background: #dc2626; animation: pulse 1.6s infinite; } .run-timer.over .t-bar i { background: #fff; }
+.run-timer.paused .t-val { opacity: .55; }
+.proj-slide { border-top: 6px solid var(--pri2); }
+.proj-banner { display: flex; align-items: stretch; gap: 16px; background: #fff; border-radius: 12px; box-shadow: var(--shadow); border-right: 8px solid var(--c); padding: 14px 18px; margin-bottom: 16px; background: linear-gradient(270deg, color-mix(in srgb, var(--c) 9%, white), #fff 55%); }
+.pb-num { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; border-radius: 10px; background: var(--c); color: #fff; padding: 6px 8px; }
+.pb-num b { font-size: 30px; line-height: 1; }
+.pb-num small { font-size: 11.5px; opacity: .9; white-space: nowrap; }
+.pb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.pb-main h1 { font-size: 26px; display: flex; align-items: center; gap: 8px; }
+.pb-meta { color: var(--ink2); font-size: 14px; margin-top: 2px; }
+.pb-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px; }
+.pb-steps { display: inline-flex; background: #eef2f7; border-radius: 10px; padding: 3px; gap: 3px; }
+.pb-step { display: inline-flex; align-items: center; gap: 7px; border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink2); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.pb-step i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #cbd5e1; color: #fff; font-size: 12.5px; font-weight: 700; }
+.pb-step.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.pb-step.on i { background: var(--c); }
+.pb-skip-btn { margin-top: 0; }
+.pb-skip { display: inline-flex; align-items: center; gap: 8px; color: #b45309; font-size: 13.5px; font-weight: 500; }
+.pb-skip .btn-sm { margin-top: 0; }
+.break-slide { max-width: 700px; margin: 6vh auto 0; text-align: center; }
+.break-icon { font-size: 64px; }
+.break-slide h1 { font-size: 40px; }
+.break-clock { font-size: 72px; font-weight: 700; color: var(--pri); font-variant-numeric: tabular-nums; direction: ltr; margin-top: 16px; }
+.break-clock.over { color: var(--red); }
+.break-next { margin-top: 26px; font-size: 18px; }
+.skip-summary { background: #fff7ed; }
+
 /* ===== מסכים בינוניים ===== */
 @media (max-width: 1200px) {
   .kpis { grid-template-columns: repeat(3, 1fr); }
-  .slide-cols { grid-template-columns: 1fr; }
+  .slide-cols, .slide-cols.info { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .grid-2 { grid-template-columns: 1fr; }
@@ -386,6 +442,15 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
   .run-title { display: none; }
   .slide { padding: 12px 10px 40px; }
   .slide-head h1 { font-size: 21px; }
+  .proj-banner { flex-wrap: wrap; padding: 10px 12px; gap: 10px; }
+  .pb-num { min-width: 48px; }
+  .pb-num b { font-size: 22px; }
+  .pb-main h1 { font-size: 19px; }
+  .pb-side { width: 100%; align-items: stretch; }
+  .pb-steps { width: 100%; }
+  .pb-step { flex: 1; justify-content: center; padding: 7px 6px; font-size: 13px; }
+  .run-timer .t-bar { display: none; }
+  .run-timer .t-val { font-size: 17px; }
   .slide-cover h1 { font-size: 26px; }
   .meet-item { flex-direction: column; align-items: flex-start; }
   .hbar-l { width: 95px; }

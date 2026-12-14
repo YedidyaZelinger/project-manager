@@ -13,7 +13,7 @@ export function renderMeetings(el) {
   const past = list.filter((m) => m.status === 'closed');
   const item = (m) => `<a class="meet-item" href="#/meeting/${m.id}">
     <div><b>${esc(m.subject)}</b><div class="muted">${fmtDate(m.meeting_date)}${m.start_time ? ` · ${fmtTime(m.start_time)}–${fmtTime(m.end_time)}` : ''}${m.location ? ` · ${esc(m.location)}` : ''}</div></div>
-    <div class="meet-meta"><span>${m.project_ids.length} פרויקטים</span><span class="pill ${m.status === 'in_progress' ? 'st-orange' : m.status === 'closed' ? 'st-gray' : 'st-blue'}">${STATUS[m.status]}</span></div></a>`;
+    <div class="meet-meta"><span>${m.project_ids.length} פרויקטים${(m.agenda || []).some((x) => x.type === 'break') ? ' · כולל הפסקות' : ''}</span><span class="pill ${m.status === 'in_progress' ? 'st-orange' : m.status === 'closed' ? 'st-gray' : 'st-blue'}">${STATUS[m.status]}</span></div></a>`;
   el.innerHTML = `<div class="page-head"><h1>ישיבות סטטוס</h1>
     <div class="head-actions">${canEditAll() ? `<button class="btn btn-primary" data-act="new">${icon('plus')} ישיבה חדשה</button>` : ''}</div></div>
     <div class="card"><h2>ישיבות קרובות</h2>${upcoming.length ? upcoming.map(item).join('') : '<p class="muted">אין ישיבות מתוכננות.</p>'}</div>
@@ -31,11 +31,12 @@ export function meetingForm(m = null) {
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
       { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') })), value: m?.participant_ids || [] },
-      { name: 'project_ids', label: 'פרויקטים לדיון (לפי סדר ההצגה)', type: 'order', options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [] })), value: m?.project_ids || [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })) },
+      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [] })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })) },
     ],
     submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
     onSubmit: async (v) => {
       if (v.start_time && v.end_time && v.start_time >= v.end_time) throw new Error('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
+      v.project_ids = v.agenda.filter((x) => x.type === 'project').map((x) => x.id);
       if (!v.project_ids.length) throw new Error('יש לבחור לפחות פרויקט אחד לדיון');
       if (m) { await update('meetings', m.id, v); toast('הישיבה עודכנה'); }
       else { const n = await insert('meetings', v); toast('הישיבה נוצרה'); location.hash = `#/meeting/${n.id}`; }
@@ -48,8 +49,7 @@ export function renderMeeting(el, [id]) {
   if (!m) { el.innerHTML = emptyState('הישיבה לא נמצאה.', '<a class="btn" href="#/meetings">לרשימת הישיבות</a>'); return; }
   const ed = canEditAll();
   const participants = m.participant_ids.map((cid) => get('contacts', cid)).filter(Boolean);
-  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
-  const slots = timeSlots(m, projects.length);
+  const sched = schedule(m);
   el.innerHTML = `<div class="crumbs"><a href="#/meetings">ישיבות סטטוס</a></div>
   <div class="page-head"><h1>${esc(m.subject)}</h1><span class="pill ${m.status === 'in_progress' ? 'st-orange' : m.status === 'closed' ? 'st-gray' : 'st-blue'}">${STATUS[m.status]}</span></div>
   <div class="meet-actions">
@@ -71,14 +71,15 @@ export function renderMeeting(el, [id]) {
       ${participants.length ? `<ul class="plain">${participants.map((c) => `<li>${esc(c.name)}${c.title ? ` <span class="muted">– ${esc(c.title)}</span>` : ''}${c.email ? '' : ' <span class="muted">(אין מייל)</span>'}</li>`).join('')}</ul>` : '<p class="muted">לא נבחרו משתתפים.</p>'}
     </div>
     <div class="card"><h2>סדר היום</h2>
-      <ol class="agenda-list">${projects.map((p, i) => {
-        const s = projectSummary(p);
+      <ol class="agenda-list">${(() => { let num = 0; return sched.map((it) => {
+        if (it.type === 'break') return `<li class="agenda-break">☕ ${esc(it.label || 'הפסקה')} <span class="muted">· ${it.minutes} דק׳${it.from ? ` · ${it.from}–${it.to}` : ''}</span></li>`;
+        const p = it.project; const s = projectSummary(p);
         const n = rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === p.id);
-        return `<li><a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>
-          <div class="muted">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${s.openTasks} משימות פתוחות${slots[i] ? ` · ${slots[i]}` : ''}</div>
+        return `<li value="${++num}"><a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>${n?.skipped ? ' <span class="pill st-gray">לא נדון</span>' : ''}
+          <div class="muted">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${s.openTasks} משימות פתוחות${it.minutes ? ` · ${it.minutes} דק׳` : ''}${it.from ? ` · ${it.from}–${it.to}` : ''}</div>
           ${m.status === 'closed' && n && (n.notes || n.decisions) ? `<div class="agenda-notes">${n.notes ? `<div><b>דיון:</b> ${esc(n.notes)}</div>` : ''}${n.decisions ? `<div><b>החלטות:</b> ${esc(n.decisions)}</div>` : ''}</div>` : ''}
         </li>`;
-      }).join('')}</ol>
+      }).join(''); })()}</ol>
     </div>
   </div>`;
 
@@ -103,15 +104,29 @@ export function renderMeeting(el, [id]) {
   };
 }
 
-// חלוקת זמן שווה בין הפרויקטים
-function timeSlots(m, n) {
-  if (!m.start_time || !m.end_time || !n) return [];
-  const toMin = (t) => { const [h, mm] = String(t).split(':').map(Number); return h * 60 + mm; };
-  const s = toMin(m.start_time), e = toMin(m.end_time);
-  if (e <= s) return [];
-  const per = (e - s) / n;
-  const f = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(Math.round(x % 60)).padStart(2, '0')}`;
-  return Array.from({ length: n }, (_, i) => `${f(s + per * i)}–${f(s + per * (i + 1))}`);
+// ===== סדר היום: פרויקטים, דקות והפסקות =====
+const toMin = (t) => { if (!t) return null; const [h, mm] = String(t).split(':').map(Number); return h * 60 + (mm || 0); };
+const hhmm = (x) => `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(Math.round(x % 60)).padStart(2, '0')}`;
+
+export function getAgenda(m) {
+  let items = Array.isArray(m.agenda) && m.agenda.length ? m.agenda : null;
+  if (!items) {
+    // ישיבות ישנות: חלוקה שווה של זמן הישיבה
+    const s = toMin(m.start_time), e = toMin(m.end_time), n = m.project_ids.length;
+    const per = s != null && e != null && e > s && n ? Math.floor((e - s) / n) : 0;
+    items = m.project_ids.map((id) => ({ type: 'project', id, minutes: per }));
+  }
+  return items.filter((x) => x.type === 'break' || get('projects', x.id));
+}
+
+// פריטי סדר היום עם שעות
+export function schedule(m) {
+  let cur = toMin(m.start_time);
+  return getAgenda(m).map((it, idx) => {
+    const out = { ...it, idx, project: it.type === 'project' ? get('projects', it.id) : null };
+    if (cur != null) { out.from = hhmm(cur); cur += Number(it.minutes) || 0; out.to = hhmm(cur); }
+    return out;
+  });
 }
 
 function baseData(m) {
@@ -125,17 +140,21 @@ const fileName = (prefix, m) => `${prefix} - ${m.subject} - ${m.meeting_date}.do
 
 export async function downloadAgenda(m) {
   const d = await loadDocx();
-  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
-  const slots = timeSlots(m, projects.length);
-  const data = { ...baseData(m), items: projects.map((p, i) => { const s = projectSummary(p); return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: slots[i] || '' }; }) };
+  const data = { ...baseData(m), items: schedule(m).map((it) => {
+    if (it.type === 'break') return { isBreak: true, name: `☕ ${it.label || 'הפסקה'}`, slot: it.from ? `${it.from}–${it.to}` : `${it.minutes} דק׳` };
+    const p = it.project; const s = projectSummary(p);
+    return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: it.from ? `${it.from}–${it.to}` : (it.minutes ? `${it.minutes} דק׳` : '') };
+  }) };
   downloadBlob(await d.Packer.toBlob(buildAgenda(d, data)), fileName('מצע לדיון', m));
 }
 
 export function agendaText(m) {
   const b = baseData(m);
-  const projects = m.project_ids.map((pid) => get('projects', pid)).filter(Boolean);
-  const slots = timeSlots(m, projects.length);
-  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום:\n${projects.map((p, i) => `${i + 1}. ${p.name}${slots[i] ? ` (${slots[i]})` : ''}`).join('\n')}\n\nבברכה`;
+  let i = 0;
+  const lines = schedule(m).map((it) => (it.type === 'break'
+    ? `   ☕ ${it.label || 'הפסקה'}${it.from ? ` (${it.from}–${it.to})` : ` (${it.minutes} דק׳)`}`
+    : `${++i}. ${it.project.name}${it.from ? ` (${it.from}–${it.to})` : ''}`));
+  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום:\n${lines.join('\n')}\n\nבברכה`;
 }
 
 function mailAgenda(m) {
@@ -164,7 +183,7 @@ export async function downloadProtocol(m) {
       const s = projectSummary(p); const n = notesOf(p.id);
       return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress,
         budget: { approved: fmtMoney(s.budget.approved), reported: fmtMoney(s.budget.reported), received: fmtMoney(s.budget.received) },
-        notes: n.notes || '', decisions: n.decisions || '', lateMilestones: rows('milestones').filter((x) => x.project_id === p.id && isMilestoneOverdue(x)).length };
+        skipped: !!n.skipped, notes: n.notes || '', decisions: n.decisions || '', lateMilestones: rows('milestones').filter((x) => x.project_id === p.id && isMilestoneOverdue(x)).length };
     }),
     byResponsible: groups.map((g) => ({ name: g.name, tasks: g.tasks.map((t) => ({ title: t.title, project: get('projects', t.project_id)?.name || '', due: fmtDate(t.due_date), late: isTaskOverdue(t), status: TASK_STATUS[t.status] })) })),
   };
