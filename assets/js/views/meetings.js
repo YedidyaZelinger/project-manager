@@ -142,10 +142,10 @@ const fileName = (prefix, m) => `${prefix} - ${m.subject} - ${m.meeting_date}.do
 
 export async function downloadAgenda(m) {
   const d = await loadDocx();
-  const data = { ...baseData(m), core: coreContacts().map((c) => c.name + (c.title ? ` (${c.title})` : '')), items: schedule(m).map((it) => {
-    if (it.type === 'break') return { isBreak: true, name: `☕ ${it.label || 'הפסקה'}${it.note ? ` (${it.note})` : ''}`, slot: it.from ? `${it.from}–${it.to}` : `${it.minutes} דק׳` };
+  const data = { ...baseData(m), core: coreContacts().map((c) => c.name), items: schedule(m).map((it) => {
+    if (it.type === 'break') return { isBreak: true, label: it.label || 'הפסקה', note: it.note || '', slot: it.from ? `${it.from}–${it.to}` : `${it.minutes} דק׳` };
     const p = it.project; const s = projectSummary(p);
-    return { name: p.name, manager: contactName(p.manager_contact_id), team: peopleNames(p), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: it.from ? `${it.from}–${it.to}` : (it.minutes ? `${it.minutes} דק׳` : '') };
+    return { name: p.name, manager: contactName(p.manager_contact_id), teamList: projectPeople(p).map((id) => contactName(id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'he')), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: it.from ? `${it.from}–${it.to}` : (it.minutes ? `${it.minutes} דק׳` : '') };
   }) };
   downloadBlob(await d.Packer.toBlob(buildAgenda(d, data)), fileName('מצע לדיון', m));
 }

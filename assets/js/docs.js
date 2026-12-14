@@ -52,22 +52,64 @@ function makeDoc(d, children) {
 /* data = { subject, date, from, to, location, participants:[{name,title,email}],
    items:[{name, manager, status, health, progress, openTasks, lateTasks, slot}] } */
 export function buildAgenda(d, data) {
-  const { h1, h2, label, table, para, run, spacer } = helpers(d);
+  const { h1, label, para, run, spacer } = helpers(d);
+  const W = [17, 4, 30, 13, 10, 10, 16]; // משתתפים, #, פרויקט, סטטוס, התקדמות, משימות, זמן
+  const border = { style: d.BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
+  const borders = { top: border, bottom: border, left: border, right: border };
+  const P = (runs, o = {}) => new d.Paragraph({ bidirectional: true, alignment: o.center ? d.AlignmentType.CENTER : undefined, spacing: { after: 0 }, children: runs });
+  const R = (text, o = {}) => run(text, { size: o.size || 20, bold: o.bold, color: o.color });
+  const cell = (paras, o = {}) => new d.TableCell({
+    children: paras, borders, rowSpan: o.rowSpan, columnSpan: o.columnSpan,
+    verticalAlign: o.vcenter ? d.VerticalAlign.CENTER : undefined,
+    shading: o.fill ? { fill: o.fill, type: d.ShadingType.CLEAR, color: 'auto' } : undefined,
+    margins: { top: 70, bottom: 70, left: 100, right: 100 },
+    width: o.w ? { size: o.w, type: d.WidthType.PERCENTAGE } : undefined,
+  });
+  const head = new d.TableRow({ tableHeader: true, children: ['משתתפים', '#', 'נושא / פרויקט', 'סטטוס', 'ביצוע', 'משימות פתוחות', 'שעה'].map((h, i) => cell([P([R(h, { bold: true })], { center: i !== 2 })], { fill: 'DBEAFE', w: W[i] })) });
+
+  // קבוצות רצופות של פרויקטים עם אותם משתתפים (בין הפסקות) – עמודת המשתתפים ממוזגת לאורכן
+  const rowsOut = [head];
+  let n = 0;
+  const items = data.items;
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k];
+    if (it.isBreak) {
+      rowsOut.push(new d.TableRow({ cantSplit: true, children: [cell([
+        P([R(`☕  ${it.label || 'הפסקה'}`, { bold: true, size: 22, color: '9A3412' }), R(it.slot ? `   ${it.slot}` : '', { bold: true, color: '9A3412' })]),
+        ...(it.note ? [P([R(it.note, { color: '9A3412' })])] : []),
+      ], { columnSpan: 7, fill: 'FFEDD5' })] }));
+      continue;
+    }
+    const key = (it.teamList || []).join('|');
+    let span = 1;
+    if (k === 0 || items[k - 1].isBreak || (items[k - 1].teamList || []).join('|') !== key) {
+      while (k + span < items.length && !items[k + span].isBreak && (items[k + span].teamList || []).join('|') === key) span++;
+    } else span = 0; // התא כבר ממוזג מהשורה הקודמת
+    const cells = [];
+    if (span) {
+      cells.push(cell([
+        P([R('צוות קבוע', { color: '475569' })]),
+        ...(it.teamList?.length ? [P([R('+ ', { bold: true }), R(it.teamList.join(', '), { bold: true })])] : []),
+      ], { rowSpan: span > 1 ? span : undefined, w: W[0], fill: it.teamList?.length ? 'EEF2FF' : 'F8FAFC', vcenter: true }));
+    }
+    cells.push(
+      cell([P([R(String(++n))], { center: true })], { w: W[1] }),
+      cell([P([R(it.name, { bold: true })]), ...(it.manager ? [P([R(`מנהל: ${it.manager}`, { size: 18, color: '64748B' })])] : [])], { w: W[2] }),
+      cell([P([R(`${it.status} · ${it.health}`)], { center: true })], { w: W[3] }),
+      cell([P([R(it.progress == null ? '—' : it.progress + '%')], { center: true })], { w: W[4] }),
+      cell([P([R(`${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`)], { center: true })], { w: W[5] }),
+      cell([P([R(it.slot || '')], { center: true })], { w: W[6] }),
+    );
+    rowsOut.push(new d.TableRow({ cantSplit: true, children: cells }));
+  }
+
   const children = [
     h1('מצע לדיון'),
-    para(run(data.subject, { bold: true, size: 28 }), { center: true, after: 240 }),
-    label('מועד הדיון', data.date),
-    label('שעות', `${data.from || ''}${data.to ? ' – ' + data.to : ''}`),
+    para(run(data.subject, { bold: true, size: 28 }), { center: true, after: 200 }),
+    label('מועד', `${data.date}${data.from ? `, ${data.from}${data.to ? '–' + data.to : ''}` : ''}`),
     ...(data.location ? [label('מקום', data.location)] : []),
-    ...(data.core?.length ? [h2('צוות קבוע (בכל הנושאים)'), para(data.core.join(', '))] : []),
-    h2('משתתפים'),
-    ...(data.participants.length ? data.participants.map((p) => para(`• ${p.name}${p.title ? ` – ${p.title}` : ''}`)) : [para('—')]),
-    h2('סדר היום'),
-    table(['#', 'פרויקט', 'משתתפים בנושא', 'סטטוס', 'התקדמות', 'משימות פתוחות', 'זמן'],
-      (() => { let n = 0; return data.items.map((it) => (it.isBreak
-        ? [{ text: '', fill: 'F1F5F9' }, { text: it.name, fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: it.slot || '', fill: 'F1F5F9' }]
-        : [String(++n), it.name, it.team || 'צוות קבוע', `${it.status} · ${it.health}`, it.progress == null ? '—' : it.progress + '%', `${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`, it.slot || ''])); })(),
-      [5, 26, 20, 14, 9, 12, 14]),
+    para([run('איך לקרוא את הטבלה: ', { bold: true, size: 20 }), run(`עמודת "משתתפים" מציינת מי נדרש לכל חלק בישיבה. הצוות הקבוע${data.core?.length ? ` (${data.core.join(', ')})` : ''} משתתף בכל הנושאים, ובהדגשה מופיעים האנשים שמצטרפים לאותם נושאים בלבד. שורות ההפסקה המודגשות מסמנות החלפת משתתפים.`, { size: 20 })], { before: 120, after: 160 }),
+    new d.Table({ visuallyRightToLeft: true, width: { size: 100, type: d.WidthType.PERCENTAGE }, rows: rowsOut }),
     spacer(),
     para(run('המצע הופק ממערכת ניהול הפרויקטים.', { size: 18, color: '6B7280' }), { before: 200 }),
   ];
