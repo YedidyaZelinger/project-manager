@@ -1,5 +1,5 @@
 // מצב ניהול ישיבה: סדר יום עם זמנים והפסקות, שני שקפים לכל פרויקט, שעון לכל נושא, דילוג, עריכה בזמן אמת
-import { rows, get, insert, update, canEditAll, canEditProject } from '../api.js';
+import { rows, get, insert, update, remove, canEditAll, canEditProject } from '../api.js';
 import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue } from '../util.js';
 import { contactName, catNames, catsOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
@@ -116,7 +116,7 @@ export function renderMeetingRun(el, [id]) {
   } else if (s.kind === 'info' || s.kind === 'plan') {
     const p = s.p;
     const n = noteOf(p.id);
-    const banner = projBanner(s, n, i, canNotes, projects.length);
+    const banner = projBanner(s, n, i, canNotes, projects.length, live);
     if (s.kind === 'info') {
       body = `${banner}
       <div class="slide-cols info">
@@ -226,6 +226,25 @@ export function renderMeetingRun(el, [id]) {
       } catch (err) { toastErr(err); }
       return;
     }
+    if (a?.dataset.act === 'done-proj' || a?.dataset.act === 'reopen-proj') {
+      const done = a.dataset.act === 'done-proj';
+      try {
+        await update('projects', s.p.id, done ? { status: 'done', health: 'green' } : { status: 'active' });
+        toast(done ? 'הפרויקט סומן כהושלם' : 'הפרויקט הוחזר לסטטוס פעיל');
+      } catch (err) { toastErr(err); }
+      return;
+    }
+    if (a?.dataset.act === 'del-proj') {
+      if (!(await confirmBox(`למחוק את הפרויקט "${s.p.name}" מהמערכת, כולל ההרשאות, אבני הדרך והמשימות שלו? לא ניתן לבטל פעולה זו.`, { okLabel: 'מחיקה' }))) return;
+      const target = firstSlideOf[s.it.idx]; // אחרי המחיקה הנושא הבא יתפוס את המקום של הפרויקט
+      try {
+        await remove('projects', s.p.id);
+        toast('הפרויקט נמחק');
+        pos[id] = target;
+        renderMeetingRun(el, [id]);
+      } catch (err) { toastErr(err); }
+      return;
+    }
     if (a?.dataset.act === 'end') {
       if (!(await confirmBox('לסיים את הישיבה ולהפיק פרוטוקול?', { okLabel: 'סיום והפקה', danger: false }))) return;
       try {
@@ -251,7 +270,7 @@ export function renderMeetingRun(el, [id]) {
 }
 
 // כותרת פרויקט ברורה: מספר, שם, צבע קטגוריה, ושני שלבים (1 פרטים ותקציב · 2 גאנט ומשימות)
-function projBanner(s, n, i, canNotes, total) {
+function projBanner(s, n, i, canNotes, total, live) {
   const p = s.p;
   const sum = projectSummary(p);
   const color = catsOf(p)[0]?.color || '#2563eb';
@@ -268,6 +287,12 @@ function projBanner(s, n, i, canNotes, total) {
         <button class="pb-step ${s.part === 1 ? 'on' : ''}" data-goto="${first}" role="tab"><i>1</i>פרטים ותקציב</button>
         <button class="pb-step ${s.part === 2 ? 'on' : ''}" data-goto="${first + 1}" role="tab"><i>2</i>גאנט ומשימות</button>
       </div>
+      ${live && (canEditProject(p) || canEditAll()) ? `<div class="pb-actions">
+        ${canEditProject(p) ? (p.status === 'done'
+          ? `<span class="pill st-green">${icon('check', 12)} הושלם</span><button class="btn btn-sm" data-act="reopen-proj">החזרה לפעיל</button>`
+          : `<button class="btn btn-sm btn-ok" data-act="done-proj" title="העברת הפרויקט לסטטוס הושלם">${icon('check', 14)} סימון כהושלם</button>`) : ''}
+        ${canEditAll() ? `<button class="btn btn-sm btn-ghost-danger" data-act="del-proj" title="מחיקת הפרויקט מהמערכת">${icon('trash', 14)} מחיקה</button>` : ''}
+      </div>` : ''}
       ${canNotes ? (n?.skipped
         ? `<div class="pb-skip">${icon('alert', 14)} סומן "לא נדון" <button class="btn btn-sm" data-act="unskip">החזרה לדיון</button></div>`
         : `<button class="btn btn-sm pb-skip-btn" data-act="skip" title="סימון הפרויקט כ'לא נדון' ומעבר לנושא הבא">דילוג על הפרויקט ${icon('left', 14)}</button>`)

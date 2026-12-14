@@ -50,6 +50,16 @@ function supabaseBackend() {
       ch.subscribe();
       return () => sb.removeChannel(ch);
     },
+    // מי מחובר עכשיו (Realtime Presence – בלי כתיבה למסד הנתונים)
+    presence(userId, meta, onSync) {
+      const ch = sb.channel('online-users', { config: { presence: { key: userId } } });
+      ch.on('presence', { event: 'sync' }, () => {
+        const st = ch.presenceState();
+        onSync(Object.entries(st).map(([uid, metas]) => ({ uid, ...metas[metas.length - 1] })));
+      });
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') ch.track(meta()); });
+      return { update: () => ch.track(meta()), leave: () => sb.removeChannel(ch) };
+    },
   };
 }
 
@@ -68,6 +78,7 @@ const listeners = new Set();
 export const store = {
   userId: null,
   me: null,
+  online: [],
   data: Object.fromEntries(TABLES.map((t) => [t, []])),
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   emit(table) { for (const fn of listeners) fn(table); },
@@ -111,7 +122,19 @@ export function startRealtime() {
     store.emit(table);
   });
 }
-export function stopRealtime() { if (unsub) unsub(); unsub = null; }
+export function stopRealtime() { if (unsub) unsub(); unsub = null; if (pres) pres.leave(); pres = null; store.online = []; }
+
+// ===== נוכחות: מי מחובר עכשיו =====
+let pres = null;
+const presenceMeta = () => ({ name: store.me?.full_name || '', role: store.me?.role || '', where: store.where || '', since: store.onlineSince || (store.onlineSince = new Date().toISOString()) });
+export function startPresence() {
+  if (pres || !backend.presence || !store.userId) return;
+  pres = backend.presence(store.userId, presenceMeta, (list) => { store.online = list; store.emit('presence'); });
+}
+export function updatePresence(where) {
+  store.where = where;
+  try { pres?.update(); } catch { /* */ }
+}
 
 export async function insert(table, row) {
   const saved = await backend.insert(table, row);

@@ -49,6 +49,15 @@ p { margin: 6px 0; }
 .nav a { display: flex; align-items: center; gap: 10px; color: #c7d2fe; padding: 10px 12px; border-radius: 8px; font-weight: 500; text-decoration: none; }
 .nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 .nav a.on { background: rgba(255, 255, 255, .16); color: #fff; }
+.online-box { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #e0e7ff; font: inherit; font-size: 13.5px; cursor: pointer; text-align: right; }
+.online-box:hover { background: rgba(255, 255, 255, .12); }
+.online-dot { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .25); flex-shrink: 0; display: inline-block; }
+.online-mini { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, .12); border: none; color: #fff; border-radius: 99px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.topbar-actions { display: inline-flex; align-items: center; gap: 4px; }
+.online-list { list-style: none; padding: 0; margin: 0 0 10px; }
+.online-list li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.online-list li div { display: flex; flex-direction: column; }
+.online-list small { color: var(--muted); font-size: 12.5px; }
 .me { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-top: 1px solid rgba(255, 255, 255, .15); }
 .me div { display: flex; flex-direction: column; font-size: 14px; }
 .me span { color: #a5b4fc; font-size: 12px; }
@@ -400,6 +409,10 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .pb-step.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .pb-step.on i { background: var(--c); }
 .pb-skip-btn { margin-top: 0; }
+.pb-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pb-actions .btn-sm { margin-top: 0; }
+.btn-ok { color: var(--green); border-color: #86efac; }
+.btn-ok:hover { background: var(--green-soft); border-color: var(--green); }
 .pb-skip { display: inline-flex; align-items: center; gap: 8px; color: #b45309; font-size: 13.5px; font-weight: 500; }
 .pb-skip .btn-sm { margin-top: 0; }
 .break-slide { max-width: 700px; margin: 6vh auto 0; text-align: center; }

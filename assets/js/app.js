@@ -1,5 +1,5 @@
 // נקודת הכניסה: התחברות, מבנה המסך וניתוב
-import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin } from './api.js';
+import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin, startPresence, updatePresence, get } from './api.js';
 import { esc, ROLE_LABELS } from './util.js';
 import { APP_NAME } from './config.js';
 import { icon, toast, toastErr, wireInlineSave } from './ui.js';
@@ -78,6 +78,7 @@ async function enter() {
   }
   renderShell();
   startRealtime();
+  startPresence();
   route();
   if (store.me.must_change_password) await changePasswordModal({ forced: true });
 }
@@ -98,16 +99,45 @@ function renderShell() {
     <aside class="side">
       <div class="brand">${icon('projects', 22)}<span>${esc(APP_NAME)}</span></div>
       <nav class="nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
+      <button class="online-box" id="onlineBtn" title="מי מחובר עכשיו"><span class="online-dot"></span><span>מחוברים עכשיו: <b id="onlineCount">1</b></span></button>
       <div class="me"><div><b>${esc(store.me.full_name)}</b><span>${ROLE_LABELS[store.me.role]}</span></div>
         <button class="icon-btn" id="logout" title="יציאה">${icon('logout')}</button></div>
     </aside>
-    <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></header>
+    <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><span class="topbar-actions"><button class="online-mini" id="onlineBtn2" title="מי מחובר עכשיו"><span class="online-dot"></span><b id="onlineCount2">1</b></button><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></span></header>
     <main id="view" class="view"></main>
     <nav class="bottom-nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
   </div>`;
   document.getElementById('logout').onclick = logout;
   document.getElementById('logout2').onclick = logout;
+  document.getElementById('onlineBtn').onclick = showOnline;
+  document.getElementById('onlineBtn2').onclick = showOnline;
 }
+
+// ===== מי מחובר עכשיו =====
+const WHERE = { dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות' };
+function whereText(hash) {
+  const [name, id, sub] = (hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  if (name === 'project') return `בפרויקט: ${get('projects', id)?.name || ''}`;
+  if (name === 'meeting') return `${sub === 'run' ? 'מנהל/צופה בישיבה' : 'בישיבה'}: ${get('meetings', id)?.subject || ''}`;
+  return WHERE[name] || '';
+}
+function paintOnline() {
+  const n = Math.max(1, (store.online || []).length);
+  for (const id of ['onlineCount', 'onlineCount2']) { const el = document.getElementById(id); if (el) el.textContent = n; }
+  const box = document.getElementById('onlineList');
+  if (box) box.innerHTML = onlineListHtml();
+}
+const onlineListHtml = () => {
+  const list = [...(store.online || [])].sort((a, b) => (a.uid === store.userId ? -1 : 0) || String(a.name).localeCompare(String(b.name), 'he'));
+  if (!list.length) return '<p class="muted">רק אתה מחובר כרגע.</p>';
+  return `<ul class="online-list">${list.map((u) => `<li><span class="online-dot"></span><div><b>${esc(u.name || 'משתמש')}</b>${u.uid === store.userId ? ' <span class="muted">(אתה)</span>' : ''}<small>${esc(ROLE_LABELS[u.role] || '')}${u.where ? ' · ' + esc(u.where) : ''}${u.since ? ' · מחובר מ-' + new Date(u.since).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div></li>`).join('')}</ul>`;
+};
+function showOnline() {
+  import('./ui.js').then(({ modal }) => {
+    modal({ title: 'מחוברים עכשיו', body: `<div id="onlineList">${onlineListHtml()}</div><p class="muted small">הרשימה מתעדכנת בזמן אמת.</p>` });
+  });
+}
+store.onChange((t) => { if (t === 'presence' || t === '*' || t === 'profiles') paintOnline(); });
 
 // ===== ניתוב =====
 let current = null;
@@ -125,6 +155,7 @@ function route() {
     meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings,
   };
   const fn = map[name] || renderDashboard;
+  updatePresence(whereText(location.hash));
   const key = location.hash;
   if (current !== key) { window.scrollTo(0, 0); current = key; }
   try { fn(view, args); } catch (err) { console.error(err); view.innerHTML = `<div class="empty">שגיאה בהצגת המסך: ${esc(err.message)}</div>`; }
@@ -137,7 +168,8 @@ const isEditing = () => {
   return a && document.getElementById('view')?.contains(a) && a.matches('input:not([type=checkbox]),textarea,select');
 };
 let timer = null;
-store.onChange(() => {
+store.onChange((t) => {
+  if (t === 'presence') return;
   clearTimeout(timer);
   timer = setTimeout(() => {
     if (!document.getElementById('view')) return;
