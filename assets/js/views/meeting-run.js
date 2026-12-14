@@ -171,6 +171,32 @@ export function renderMeetingRun(el, [id]) {
       <button class="icon-btn sm" data-timer="reset" title="איפוס השעון">${icon('reset', 14)}</button>
     </div>` : '';
 
+  // ===== פס "עכשיו בדיון": שם הנושא הנוכחי, גדול וקבוע בראש המסך =====
+  let nowBar = '';
+  if (s.p) {
+    const color = catsOf(s.p)[0]?.color || '#2563eb';
+    nowBar = `<div class="now-bar" style="--c:${esc(color)}"><span class="now-num">${s.it.num}</span>
+      <div class="now-txt"><small>עכשיו בדיון · נושא ${s.it.num} מתוך ${projects.length}${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}${noteOf(s.p.id)?.skipped ? ' · סומן "לא נדון"' : ''}</small>
+      <b><span class="dot h-${s.p.health}"></span>${esc(s.p.name)}</b></div>
+      <span class="now-part">${s.part}/2 · ${s.part === 1 ? 'פרטים ותקציב' : 'גאנט ומשימות'}</span></div>`;
+  } else if (s.kind === 'break') {
+    nowBar = `<div class="now-bar is-break"><span class="now-num">☕</span><div class="now-txt"><small>הפסקה${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</small><b>${esc(s.it.label || 'הפסקה')}</b></div></div>`;
+  } else {
+    nowBar = `<div class="now-bar is-neutral"><div class="now-txt"><small>${fmtDate(m.meeting_date)}${m.start_time ? ` · ${fmtTime(m.start_time)}–${fmtTime(m.end_time)}` : ''}</small><b>${s.kind === 'cover' ? esc(m.subject) : 'סיכום הישיבה'}</b></div></div>`;
+  }
+
+  // ===== חלון צד: המשך המצע =====
+  const upcoming = items.filter((x) => curIdx == null ? s.kind === 'cover' : x.idx >= curIdx);
+  const aside = s.kind === 'summary' ? '' : `<aside class="run-aside">
+    <h3>${s.kind === 'cover' ? 'סדר היום' : 'המשך המצע'}</h3>
+    <ol class="aside-list">${upcoming.slice(0, 7).map((x) => `<li class="${x.idx === curIdx ? 'on' : ''} ${x.type === 'break' ? 'is-break' : ''} ${x.type === 'project' && noteOf(x.id)?.skipped ? 'skipped' : ''}" data-goto="${firstSlideOf[x.idx]}">
+      <span class="al-time">${x.from || (x.minutes ? x.minutes + "′" : '')}</span>
+      <span class="al-name">${x.type === 'break' ? '☕ ' + esc(x.label || 'הפסקה') : `${x.num}. ${esc(x.project.name)}`}${x.type === 'project' && peopleNames(x.project) ? `<small>+ ${esc(peopleNames(x.project))}</small>` : ''}</span></li>`).join('')}</ol>
+    ${upcoming.length > 7 ? `<div class="muted small">ועוד ${upcoming.length - 7} נושאים</div>` : ''}
+    ${!upcoming.length ? '<div class="muted small">אין נושאים נוספים</div>' : ''}
+    ${m.end_time ? `<div class="aside-end">סיום מתוכנן: <b>${fmtTime(m.end_time)}</b></div>` : ''}
+  </aside>`;
+
   el.innerHTML = `<div class="run">
     <div class="run-top">
     <div class="run-bar">
@@ -187,10 +213,15 @@ export function renderMeetingRun(el, [id]) {
       ${live ? '<span class="live-dot" title="שינויים נשמרים ומתעדכנים אצל כולם">שידור חי</span>' : '<span class="pill st-gray">ישיבה שהסתיימה</span>'}
     </div>
     ${strip}
+    ${nowBar}
     </div>
-    <div class="slide ${s.kind === 'info' || s.kind === 'plan' ? 'proj-slide part-' + s.part : ''}">${body}</div>
+    <div class="slide-wrap ${aside ? 'has-aside' : ''}">
+      <div class="slide ${s.kind === 'info' || s.kind === 'plan' ? 'proj-slide part-' + s.part : ''}">${body}</div>
+      ${aside}
+    </div>
   </div>`;
 
+  const rt = el.querySelector('.run-top'); if (rt) el.querySelector('.run').style.setProperty('--runtop', rt.offsetHeight + 'px');
   const t = document.getElementById('runTimer'); if (t) paintTimer(t);
   const bc = document.getElementById('breakClock'); if (bc) paintBreak(bc);
   if (t || bc) startTicker();
@@ -277,9 +308,7 @@ function projBanner(s, n, i, canNotes, total, live) {
   const cat = catNames(p);
   const first = s.part === 1 ? i : i - 1;
   return `<div class="proj-banner" style="--c:${esc(color)}">
-    <div class="pb-num"><b>${s.it.num}</b><small>מתוך ${total}</small></div>
     <div class="pb-main">
-      <h1><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
       <div class="pb-meta">${cat ? esc(cat) + ' · ' : ''}מנהל: ${esc(contactName(p.manager_contact_id) || '—')}${peopleNames(p) ? ` · משתתפים: ${esc(peopleNames(p))}` : ''} · ${HEALTH[p.health]} · התקדמות ${sum.progress == null ? '—' : sum.progress + '%'} · ${sum.openTasks} משימות פתוחות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</div>
     </div>
     <div class="pb-side">

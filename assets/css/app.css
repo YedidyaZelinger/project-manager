@@ -394,7 +394,30 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .run-timer.warn { background: #f59e0b; } .run-timer.warn .t-bar i { background: #fff; }
 .run-timer.over { background: #dc2626; animation: pulse 1.6s infinite; } .run-timer.over .t-bar i { background: #fff; }
 .run-timer.paused .t-val { opacity: .55; }
-.proj-slide { border-top: 6px solid var(--pri2); }
+.proj-slide { }
+.now-bar { display: flex; align-items: center; gap: 16px; padding: 10px 22px; background: #fff; border-bottom: 1px solid var(--line2); border-right: 10px solid var(--c, var(--pri2)); box-shadow: 0 4px 10px rgba(15, 23, 42, .06); background: linear-gradient(270deg, color-mix(in srgb, var(--c, #2563eb) 10%, white), #fff 60%); }
+.now-num { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 54px; height: 54px; border-radius: 12px; background: var(--c, var(--pri2)); color: #fff; font-size: 30px; font-weight: 800; }
+.now-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.now-txt small { color: var(--ink2); font-size: 14px; font-weight: 500; }
+.now-txt b { font-size: clamp(24px, 3.2vw, 40px); line-height: 1.15; display: flex; align-items: center; gap: 10px; overflow: hidden; text-overflow: ellipsis; }
+.now-txt b .dot { width: 16px; height: 16px; }
+.now-part { flex-shrink: 0; font-size: 14px; font-weight: 600; color: var(--ink2); background: #eef2f7; border-radius: 99px; padding: 6px 14px; }
+.now-bar.is-break { --c: #ea580c; }
+.now-bar.is-break .now-num { font-size: 26px; }
+.now-bar.is-neutral { border-right-color: var(--pri); }
+.slide-wrap.has-aside { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; }
+.run-aside { position: sticky; top: calc(var(--runtop, 160px) + 12px); margin: 20px 0 20px 16px; background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; font-size: 13.5px; max-height: calc(100vh - var(--runtop, 160px) - 30px); overflow-y: auto; }
+.run-aside h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink2); }
+.aside-list { list-style: none; margin: 0; padding: 0; }
+.aside-list li { display: flex; gap: 8px; padding: 7px 6px; border-radius: 8px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+.aside-list li:hover { background: #f8fafc; }
+.aside-list li.on { background: var(--pri-soft); font-weight: 600; }
+.aside-list li.is-break { color: #c2410c; background: #fff7ed; }
+.aside-list li.skipped .al-name { text-decoration: line-through; color: var(--muted); }
+.al-time { flex-shrink: 0; width: 40px; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; text-align: right; }
+.al-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.al-name small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.aside-end { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink2); }
 .proj-banner { display: flex; align-items: stretch; gap: 16px; background: #fff; border-radius: 12px; box-shadow: var(--shadow); border-right: 8px solid var(--c); padding: 14px 18px; margin-bottom: 16px; background: linear-gradient(270deg, color-mix(in srgb, var(--c) 9%, white), #fff 55%); }
 .pb-num { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; border-radius: 10px; background: var(--c); color: #fff; padding: 6px 8px; }
 .pb-num b { font-size: 30px; line-height: 1; }
@@ -428,8 +451,11 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 @media (max-width: 1200px) {
   .kpis { grid-template-columns: repeat(3, 1fr); }
   .slide-cols, .slide-cols.info { grid-template-columns: 1fr; }
+  .slide-wrap.has-aside { grid-template-columns: minmax(0, 1fr) 220px; }
 }
 @media (max-width: 900px) {
+  .slide-wrap.has-aside { grid-template-columns: 1fr; }
+  .run-aside { display: none; }
   .grid-2 { grid-template-columns: 1fr; }
   .details-grid, .slide .details-grid { grid-template-columns: 1fr 1fr; }
   .roles-help { grid-template-columns: 1fr 1fr; }
@@ -466,6 +492,10 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
   .slide { padding: 12px 10px 40px; }
   .slide-head h1 { font-size: 21px; }
   .proj-banner { flex-wrap: wrap; padding: 10px 12px; gap: 10px; }
+  .now-bar { padding: 8px 10px; gap: 10px; }
+  .now-num { min-width: 40px; height: 40px; font-size: 22px; }
+  .now-txt b { font-size: 21px; white-space: normal; }
+  .now-part { display: none; }
   .pb-num { min-width: 48px; }
   .pb-num b { font-size: 22px; }
   .pb-main h1 { font-size: 19px; }
