@@ -55,12 +55,13 @@ export function modal({ title, body, wide = false, onClose }) {
     <div class="modal-body"></div></div>`;
   const bodyEl = back.querySelector('.modal-body');
   if (typeof body === 'string') bodyEl.innerHTML = body; else if (body) bodyEl.appendChild(body);
-  const close = () => { back.remove(); document.removeEventListener('keydown', onKey); onClose && onClose(); };
+  const close = () => { back.remove(); if (!document.querySelector('.modal-back')) document.body.classList.remove('modal-open'); document.removeEventListener('keydown', onKey); onClose && onClose(); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
   back.querySelector('[data-close]').onclick = close;
   document.addEventListener('keydown', onKey);
   document.body.appendChild(back);
+  document.body.classList.add('modal-open');
   return { el: back, body: bodyEl, close };
 }
 
