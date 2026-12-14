@@ -338,6 +338,7 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .slide-cols > div > .card:last-child { margin-bottom: 0; }
 .slide-cols > *, .grid-2 > * { min-width: 0; }
 .slide-cols.info { grid-template-columns: 1fr 1.3fr; }
+.proj-slide .slide-cols:not(.info) { grid-template-columns: 1.3fr 1fr; }
 .slide .auth-tbl .inl.money { min-width: 90px; }
 .slide .auth-tbl td:first-child .inl { min-width: 110px; }
 .tasks-tbl select[data-save$=":responsible_contact_id"] { min-width: 120px; }
@@ -536,3 +537,33 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .nav-badge { margin-inline-start: auto; background: #dc2626; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
 .nav-badge[hidden] { display: none; }
 .tab-badge { background: #dc2626; color: #fff; font-style: normal; font-size: 11px; border-radius: 9px; padding: 1px 6px; margin-inline-start: 4px; }
+
+/* ===== מצב ישיבה ממוקד: שם הנושא והשעון גדולים, בלי פס מצע עליון במסך רחב ===== */
+@media (min-width: 901px) { .run .agenda-strip { display: none; } }
+.now-bar { padding: 14px 24px; gap: 20px; }
+.now-num { min-width: 68px; height: 68px; font-size: 38px; border-radius: 14px; }
+.now-txt small { font-size: 15px; }
+.now-txt b { font-size: clamp(30px, 4.2vw, 56px); line-height: 1.1; }
+.now-txt b .dot { width: 20px; height: 20px; }
+.now-bar .run-timer { flex-shrink: 0; background: #0f172a; color: #fff; padding: 8px 10px 8px 16px; border-radius: 14px; gap: 10px; }
+.now-bar .run-timer svg { width: 22px; height: 22px; }
+.now-bar .run-timer .t-val { font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; }
+.now-bar .run-timer .t-plan { font-size: 16px; }
+.now-bar .run-timer .t-bar { width: 90px; height: 8px; }
+.now-bar .run-timer .icon-btn { color: #fff; }
+.now-bar .run-timer.warn { background: #d97706; }
+.now-bar .run-timer.over { background: #dc2626; }
+@media (max-width: 760px) {
+  .now-bar { flex-wrap: wrap; padding: 8px 10px; gap: 8px 10px; }
+  .now-num { min-width: 42px; height: 42px; font-size: 24px; }
+  .now-txt b { font-size: 24px; }
+  .now-bar .run-timer { width: 100%; justify-content: center; padding: 4px 10px; }
+  .now-bar .run-timer .t-val { font-size: 26px; }
+}
+
+/* ===== ניתוק אוטומטי ===== */
+.idle-warn { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.idle-warn > div { background: #fff; border-radius: 14px; padding: 24px 28px; max-width: 380px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.idle-warn h2 { margin: 0 0 8px; }
+.idle-warn .idle-count { font-size: 42px; font-weight: 800; direction: ltr; margin: 8px 0 14px; color: #dc2626; font-variant-numeric: tabular-nums; }
+.login-note { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 14px; }

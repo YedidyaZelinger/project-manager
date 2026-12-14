@@ -14,7 +14,7 @@ import { renderSettings, changePasswordModal } from './views/settings.js';
 const app = document.getElementById('app');
 
 // ===== התחברות =====
-async function showLogin() {
+async function showLogin(note = '') {
   stopRealtime();
   document.body.classList.remove('presenting');
   let hasAdmin = true;
@@ -23,6 +23,7 @@ async function showLogin() {
   app.innerHTML = `<div class="login-wrap"><form class="login-card" id="loginForm">
     <div class="login-logo">${icon('projects', 34)}</div>
     <h1>${esc(APP_NAME)}</h1>
+    ${note ? `<p class="login-note">${esc(note)}</p>` : ''}
     <label>שם משתמש<input name="u" dir="ltr" autocomplete="username" autocapitalize="none" required></label>
     <label>סיסמה<input name="p" type="password" dir="ltr" autocomplete="current-password" required></label>
     <button class="btn btn-primary btn-lg" type="submit">כניסה</button>
@@ -117,8 +118,41 @@ async function enter() {
   startRealtime();
   startPresence();
   heartbeat();
+  startIdle();
   route();
   if (store.me.must_change_password) await changePasswordModal({ forced: true });
+}
+
+// ===== ניתוק אוטומטי אחרי 10 דקות בלי שימוש (משותף לכל הלשוניות הפתוחות) =====
+const IDLE_MS = 10 * 60 * 1000, WARN_MS = 60 * 1000, IDLE_KEY = 'pm:lastActivity';
+let idleTick = null, lastMark = 0;
+const markActive = () => {
+  const now = Date.now();
+  if (now - lastMark < 5000) return;
+  lastMark = now;
+  try { localStorage.setItem(IDLE_KEY, String(now)); } catch { /* */ }
+  document.querySelector('.idle-warn')?.remove();
+};
+const lastActive = () => { try { return Number(localStorage.getItem(IDLE_KEY)) || lastMark; } catch { return lastMark; } };
+function startIdle() {
+  lastMark = 0; markActive();
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((ev) => window.addEventListener(ev, markActive, { passive: true, capture: true }));
+  clearInterval(idleTick);
+  idleTick = setInterval(() => {
+    if (!store.userId) return;
+    const left = IDLE_MS - (Date.now() - lastActive());
+    if (left <= 0) { logout('נותקת אוטומטית אחרי 10 דקות ללא שימוש. אפשר להיכנס שוב.'); return; }
+    let w = document.querySelector('.idle-warn');
+    if (left <= WARN_MS) {
+      if (!w) {
+        w = document.createElement('div'); w.className = 'idle-warn';
+        w.innerHTML = '<div><h2>עדיין כאן?</h2><p>לא הייתה פעילות כמה דקות, ולכן המערכת תנתק אותך בעוד:</p><div class="idle-count"></div><button class="btn btn-primary btn-lg">אני כאן, להמשיך</button></div>';
+        document.body.appendChild(w);
+      }
+      const sec = Math.ceil(left / 1000);
+      w.querySelector('.idle-count').textContent = `0:${String(sec).padStart(2, '0')}`;
+    } else if (w) w.remove();
+  }, 1000);
 }
 
 // "נראה לאחרונה": עדכון בכניסה וכל 5 דקות
@@ -128,7 +162,12 @@ function heartbeat() {
   beat(); clearInterval(hb); hb = setInterval(beat, 5 * 60 * 1000);
 }
 
-async function logout() { clearInterval(hb); await backend.signOut(); store.userId = null; store.me = null; showLogin(); }
+async function logout(note) {
+  clearInterval(hb); clearInterval(idleTick); document.querySelector('.idle-warn')?.remove();
+  try { stopRealtime(); } catch { /* */ }
+  await backend.signOut(); store.userId = null; store.me = null;
+  await showLogin(typeof note === 'string' ? note : '');
+}
 
 // ===== מבנה המסך =====
 const NAV = [
@@ -257,6 +296,9 @@ wireInlineSave(document);
   try {
     if (location.hash.startsWith('#/join')) { showJoin(); return; }
     store.userId = await backend.getUserId();
+    // חזרה אחרי יותר מ-10 דקות בלי שימוש: מנתקים במקום להמשיך את החיבור הישן
+    let la = 0; try { la = Number(localStorage.getItem(IDLE_KEY)) || 0; } catch { /* */ }
+    if (store.userId && la && Date.now() - la > IDLE_MS) { await logout('נותקת אוטומטית אחרי 10 דקות ללא שימוש. אפשר להיכנס שוב.'); return; }
     if (store.userId) await enter(); else await showLogin();
   } catch (err) { console.error(err); await showLogin(); }
 })();

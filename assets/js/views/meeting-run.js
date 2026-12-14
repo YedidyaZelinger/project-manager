@@ -79,8 +79,8 @@ export function renderMeetingRun(el, [id]) {
     if (it.type === 'break') slides.push({ kind: 'break', it, title: `☕ ${it.label || 'הפסקה'}` });
     else {
       it.num = ++pnum;
-      slides.push({ kind: 'info', it, p: it.project, part: 1, title: `${it.num}. ${it.project.name} – פרטים ותקציב` });
-      slides.push({ kind: 'plan', it, p: it.project, part: 2, title: `${it.num}. ${it.project.name} – גאנט ומשימות` });
+      slides.push({ kind: 'plan', it, p: it.project, part: 1, title: `${it.num}. ${it.project.name} – משימות וגאנט` });
+      slides.push({ kind: 'info', it, p: it.project, part: 2, title: `${it.num}. ${it.project.name} – פרטים ותקציב` });
     }
   }
   slides.push({ kind: 'summary', title: 'סיכום ומשימות לפי אחראי' });
@@ -128,16 +128,16 @@ export function renderMeetingRun(el, [id]) {
       const ed = canEditProject(p);
       body = `${banner}
       <div class="slide-cols">
-        <div class="card"><h2>גאנט</h2>${milestonesSection(p, { showTable: false })}
-          ${ms.length ? `<table class="tbl tbl-edit ms-mini"><thead><tr><th>אבן דרך</th><th>יעד</th><th>%</th></tr></thead><tbody>${ms.map((x) => `<tr><td>${esc(x.name)}</td><td>${ii('milestones', x, 'due_date', { kind: 'date', editable: ed })}</td><td>${ii('milestones', x, 'progress', { kind: 'progress', editable: ed, cls: 'num-sm' })}</td></tr>`).join('')}</tbody></table>` : ''}
-          ${ed ? `<button class="btn btn-sm" data-act="add-ms">${icon('plus', 14)} אבן דרך</button>` : ''}
-        </div>
         <div>
           <div class="card"><h2>משימות פתוחות</h2>${tasksSection(p, { openOnly: true, hideMilestone: true })}</div>
           <div class="card notes-card"><h2>סיכום הדיון</h2>
             ${n ? `<label>עיקרי הדיון</label>${ii('meeting_notes', n, 'notes', { kind: 'textarea', editable: canNotes, rows: 3 })}
             <label>החלטות</label>${ii('meeting_notes', n, 'decisions', { kind: 'textarea', editable: canNotes, rows: 3 })}` : '<p class="muted">טוען…</p>'}
           </div>
+        </div>
+        <div class="card"><h2>גאנט</h2>${milestonesSection(p, { showTable: false })}
+          ${ms.length ? `<table class="tbl tbl-edit ms-mini"><thead><tr><th>אבן דרך</th><th>יעד</th><th>%</th></tr></thead><tbody>${ms.map((x) => `<tr><td>${esc(x.name)}</td><td>${ii('milestones', x, 'due_date', { kind: 'date', editable: ed })}</td><td>${ii('milestones', x, 'progress', { kind: 'progress', editable: ed, cls: 'num-sm' })}</td></tr>`).join('')}</tbody></table>` : ''}
+          ${ed ? `<button class="btn btn-sm" data-act="add-ms">${icon('plus', 14)} אבן דרך</button>` : ''}
         </div>
       </div>`;
     }
@@ -178,9 +178,9 @@ export function renderMeetingRun(el, [id]) {
     nowBar = `<div class="now-bar" style="--c:${esc(color)}"><span class="now-num">${s.it.num}</span>
       <div class="now-txt"><small>עכשיו בדיון · נושא ${s.it.num} מתוך ${projects.length}${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}${noteOf(s.p.id)?.skipped ? ' · סומן "לא נדון"' : ''}</small>
       <b><span class="dot h-${s.p.health}"></span>${esc(s.p.name)}</b></div>
-      <span class="now-part">${s.part}/2 · ${s.part === 1 ? 'פרטים ותקציב' : 'גאנט ומשימות'}</span></div>`;
+      <span class="now-part">${s.part}/2 · ${s.part === 1 ? 'משימות וגאנט' : 'פרטים ותקציב'}</span>${timer}</div>`;
   } else if (s.kind === 'break') {
-    nowBar = `<div class="now-bar is-break"><span class="now-num">☕</span><div class="now-txt"><small>הפסקה${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</small><b>${esc(s.it.label || 'הפסקה')}</b></div></div>`;
+    nowBar = `<div class="now-bar is-break"><span class="now-num">☕</span><div class="now-txt"><small>הפסקה${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</small><b>${esc(s.it.label || 'הפסקה')}</b></div>${timer}</div>`;
   } else {
     nowBar = `<div class="now-bar is-neutral"><div class="now-txt"><small>${fmtDate(m.meeting_date)}${m.start_time ? ` · ${fmtTime(m.start_time)}–${fmtTime(m.end_time)}` : ''}</small><b>${s.kind === 'cover' ? esc(m.subject) : 'סיכום הישיבה'}</b></div></div>`;
   }
@@ -208,7 +208,6 @@ export function renderMeetingRun(el, [id]) {
         <span>${i + 1} / ${slides.length}</span>
         <button class="icon-btn" data-nav="1" title="הבא" ${i === slides.length - 1 ? 'disabled' : ''}>${icon('left')}</button>
       </span>
-      ${timer}
       <button class="icon-btn" data-act="fullscreen" title="מסך מלא">${icon('full')}</button>
       ${live ? '<span class="live-dot" title="שינויים נשמרים ומתעדכנים אצל כולם">שידור חי</span>' : '<span class="pill st-gray">ישיבה שהסתיימה</span>'}
     </div>
@@ -300,7 +299,7 @@ export function renderMeetingRun(el, [id]) {
   document.addEventListener('keydown', keyHandler);
 }
 
-// כותרת פרויקט ברורה: מספר, שם, צבע קטגוריה, ושני שלבים (1 פרטים ותקציב · 2 גאנט ומשימות)
+// כותרת פרויקט: פרטים קצרים ושני שלבים (1 משימות וגאנט · 2 פרטים ותקציב)
 function projBanner(s, n, i, canNotes, total, live) {
   const p = s.p;
   const sum = projectSummary(p);
@@ -313,8 +312,8 @@ function projBanner(s, n, i, canNotes, total, live) {
     </div>
     <div class="pb-side">
       <div class="pb-steps" role="tablist">
-        <button class="pb-step ${s.part === 1 ? 'on' : ''}" data-goto="${first}" role="tab"><i>1</i>פרטים ותקציב</button>
-        <button class="pb-step ${s.part === 2 ? 'on' : ''}" data-goto="${first + 1}" role="tab"><i>2</i>גאנט ומשימות</button>
+        <button class="pb-step ${s.part === 1 ? 'on' : ''}" data-goto="${first}" role="tab"><i>1</i>משימות וגאנט</button>
+        <button class="pb-step ${s.part === 2 ? 'on' : ''}" data-goto="${first + 1}" role="tab"><i>2</i>פרטים ותקציב</button>
       </div>
       ${live && (canEditProject(p) || canEditAll()) ? `<div class="pb-actions">
         ${canEditProject(p) ? (p.status === 'done'

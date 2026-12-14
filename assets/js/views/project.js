@@ -1,5 +1,5 @@
 // מסך פרויקט בודד
-import { rows, get, remove, canEditAll, canEditProject } from '../api.js';
+import { rows, get, remove, canEditAll, canEditProject, canMeet } from '../api.js';
 import { esc, fmtDate, HEALTH } from '../util.js';
 import { projectSummary, catNames } from '../model.js';
 import { icon, confirmBox, toast, toastErr, emptyState } from '../ui.js';
@@ -64,7 +64,7 @@ function historySection(p) {
     .sort((a, b) => String(b.m.meeting_date).localeCompare(String(a.m.meeting_date)));
   if (!notes.length) return '<p class="muted">עדיין לא נרשמו סיכומים לפרויקט זה בישיבות סטטוס.</p>';
   return notes.map(({ n, m }) => `<div class="hist-item">
-    <div class="hist-head"><a href="#/meeting/${m.id}"><b>${esc(m.subject)}</b></a> · ${fmtDate(m.meeting_date)}</div>
+    <div class="hist-head">${canMeet() ? `<a href="#/meeting/${m.id}"><b>${esc(m.subject)}</b></a>` : `<b>${esc(m.subject)}</b>`} · ${fmtDate(m.meeting_date)}</div>
     ${n.notes ? `<div><span class="muted">דיון:</span> ${esc(n.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${n.decisions ? `<div><span class="muted">החלטות:</span> ${esc(n.decisions).replace(/\n/g, '<br>')}</div>` : ''}
   </div>`).join('');
