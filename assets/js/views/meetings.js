@@ -1,7 +1,7 @@
 // ישיבות סטטוס: רשימה, הגדרה, מצע לדיון ופרוטוקול
 import { rows, get, insert, update, remove, canEditAll } from '../api.js';
 import { esc, fmtDate, fmtTime, fmtMoney, PROJECT_STATUS, HEALTH, TASK_STATUS, isTaskOverdue, todayISO, isMilestoneOverdue } from '../util.js';
-import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible } from '../model.js';
+import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories } from '../model.js';
 import { icon, formModal, confirmBox, toast, toastErr, emptyState, downloadBlob } from '../ui.js';
 import { buildAgenda, buildProtocol, loadDocx } from '../docs.js';
 
@@ -31,7 +31,7 @@ export function meetingForm(m = null) {
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
       { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') })), value: m?.participant_ids || [] },
-      { name: 'project_ids', label: 'פרויקטים לדיון (לפי סדר ההצגה)', type: 'order', options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name })), value: m?.project_ids || [] },
+      { name: 'project_ids', label: 'פרויקטים לדיון (לפי סדר ההצגה)', type: 'order', options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [] })), value: m?.project_ids || [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })) },
     ],
     submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
     onSubmit: async (v) => {

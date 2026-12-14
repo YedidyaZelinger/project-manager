@@ -121,13 +121,23 @@ function fieldHtml(f) {
       break;
     }
     case 'order': {
-      // רשימה מסודרת: בחירה + סדר
+      // רשימה מסודרת: הפריטים שנבחרו (עם סדר) + חיפוש ובחירה מתוך רשימה נגללת
       const selected = (v || []).map(String);
-      const optMap = new Map((f.options || []).map((o) => [String(o.value), o.label]));
-      const rest = (f.options || []).filter((o) => !selected.includes(String(o.value)));
+      const optMap = new Map((f.options || []).map((o) => [String(o.value), o]));
       input = `<div class="order-field" data-name="${f.name}">
-        <ol class="order-list">${selected.filter((s) => optMap.has(s)).map((s) => orderItem(s, optMap.get(s))).join('')}</ol>
-        <div class="order-add"><select>${'<option value="">+ הוספה לרשימה</option>' + rest.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></div></div>`;
+        <div class="order-bulk">
+          <button type="button" class="btn btn-sm" data-bulk="all">הוספת כל הפרויקטים</button>
+          <button type="button" class="btn btn-sm" data-bulk="clear">ניקוי הרשימה</button>
+        </div>
+        ${(f.groups || []).length ? `<div class="order-groups"><span class="muted">הוספה לפי קטגוריה:</span>${f.groups.map((g) => `<button type="button" class="cat-tag grp-btn" style="--c:${esc(g.color || '#64748b')}" data-group="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>` : ''}
+        <div class="order-add">
+          <input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">
+          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" ${selected.includes(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
+            <div class="pool-empty muted" hidden>לא נמצאו פרויקטים</div></div>
+        </div>
+        <div class="order-head">סדר ההצגה בישיבה · נבחרו <b class="order-count">${selected.filter((x) => optMap.has(x)).length}</b> (אפשר לשנות סדר בחיצים)</div>
+        <ol class="order-list">${selected.filter((x) => optMap.has(x)).map((x) => orderItem(x, optMap.get(x).label)).join('')}</ol>
+      </div>`;
       break;
     }
     case 'checkbox': return `<label class="${cls} chk-field"><input type="checkbox" name="${f.name}" ${v ? 'checked' : ''}> ${esc(f.label)}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
@@ -136,27 +146,54 @@ function fieldHtml(f) {
   return `<div class="${cls}"><label for="${id}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
 }
 
-const orderItem = (value, label) => `<li data-value="${esc(value)}"><span>${esc(label)}</span>
+const orderItem = (value, label) => `<li data-value="${esc(value)}"><span class="order-name">${esc(label)}</span>
   <span class="order-btns"><button type="button" class="icon-btn sm" data-up title="למעלה">${icon('up', 14)}</button><button type="button" class="icon-btn sm" data-down title="למטה">${icon('down', 14)}</button><button type="button" class="icon-btn sm" data-del title="הסרה">${icon('close', 14)}</button></span></li>`;
 
 function wireOrderFields(root) {
   root.querySelectorAll('.order-field').forEach((of) => {
     const list = of.querySelector('.order-list');
-    const sel = of.querySelector('select');
-    sel.onchange = () => {
-      if (!sel.value) return;
-      const opt = sel.selectedOptions[0];
-      list.insertAdjacentHTML('beforeend', orderItem(opt.value, opt.textContent));
-      opt.remove(); sel.value = '';
+    const pool = of.querySelector('.order-pool');
+    const search = of.querySelector('.order-search');
+    const count = of.querySelector('.order-count');
+    const refresh = () => {
+      const q = search.value.trim().toLowerCase();
+      const chosen = new Set([...list.children].map((li) => li.dataset.value));
+      let shown = 0;
+      pool.querySelectorAll('.pool-item').forEach((b) => {
+        const vis = !chosen.has(b.dataset.value) && (!q || b.textContent.toLowerCase().includes(q));
+        b.hidden = !vis; if (vis) shown++;
+      });
+      pool.querySelector('.pool-empty').hidden = shown > 0;
+      count.textContent = chosen.size;
     };
+    search.addEventListener('input', refresh);
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pool.querySelector('.pool-item:not([hidden])')?.click(); } });
+    const add = (b) => list.insertAdjacentHTML('beforeend', orderItem(b.dataset.value, b.querySelector('.pool-name').textContent));
+    const chosenSet = () => new Set([...list.children].map((li) => li.dataset.value));
+    pool.onclick = (e) => {
+      const b = e.target.closest('.pool-item'); if (!b) return;
+      add(b); refresh();
+    };
+    of.addEventListener('click', (e) => {
+      const bulk = e.target.closest('[data-bulk]');
+      const grp = e.target.closest('[data-group]');
+      if (!bulk && !grp) return;
+      const chosen = chosenSet();
+      if (bulk?.dataset.bulk === 'clear') { list.innerHTML = ''; refresh(); return; }
+      let n = 0;
+      pool.querySelectorAll('.pool-item').forEach((b) => {
+        if (chosen.has(b.dataset.value)) return;
+        if (grp && !b.dataset.groups.split(' ').includes(grp.dataset.group)) return;
+        add(b); n++;
+      });
+      refresh();
+      if (grp && !n) toast('כל הפרויקטים בקטגוריה כבר ברשימה');
+    });
     list.onclick = (e) => {
       const li = e.target.closest('li'); if (!li) return;
       if (e.target.closest('[data-up]') && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
       if (e.target.closest('[data-down]') && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
-      if (e.target.closest('[data-del]')) {
-        sel.insertAdjacentHTML('beforeend', `<option value="${esc(li.dataset.value)}">${esc(li.querySelector('span').textContent)}</option>`);
-        li.remove();
-      }
+      if (e.target.closest('[data-del]')) { li.remove(); refresh(); }
     };
   });
 }
