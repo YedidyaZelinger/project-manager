@@ -1,7 +1,7 @@
 // מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
 import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
 import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO } from '../util.js';
-import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf } from '../model.js';
+import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
 import { renderGantt, milestoneItems } from './gantt.js';
 
@@ -16,6 +16,7 @@ export function detailsSection(p) {
     <div class="fld"><label>תאריך פתיחה</label>${ii('projects', p, 'open_date', { kind: 'date', editable: ed })}</div>
     <div class="fld"><label>סטטוס</label>${ii('projects', p, 'status', { options: mapOpts(PROJECT_STATUS), kind: 'enum', editable: ed })}</div>
     <div class="fld"><label>מצב (רמזור)</label>${ii('projects', p, 'health', { options: mapOpts(HEALTH), kind: 'enum', editable: ed, cls: 'health-sel h-' + p.health })}</div>
+    <div class="fld full"><label>צוות הפרויקט (מלבד המנהל)</label><div class="team-chips">${teamOf(p).map((c) => `<span class="person-chip ${c.is_core ? 'core' : ''}" title="${esc(c.title || '')}">${esc(c.name)}${c.title ? `<small>${esc(c.title)}</small>` : ''}</span>`).join('') || '<span class="muted">לא הוגדר צוות</span>'}${ed ? `<button class="btn btn-sm" data-act="edit-team">${icon('users', 14)} עריכת צוות</button>` : ''}</div></div>
     <div class="fld full"><label>תיאור</label>${ii('projects', p, 'description', { kind: 'textarea', editable: ed, rows: 2 })}</div>
     <div class="fld full"><label>הערות / סטטוס נוכחי</label>${ii('projects', p, 'notes', { kind: 'textarea', editable: ed, rows: 3, placeholder: 'מה המצב העדכני בפרויקט?' })}</div>
     <div class="fld full"><label>מספרי תב״ר / סעיפים תקציביים</label>
@@ -114,6 +115,7 @@ export async function handleSectionAction(e, p) {
   try {
     switch (b.dataset.act) {
       case 'edit-cats': catsForm(p); return true;
+      case 'edit-team': teamForm(p); return true;
       case 'add-code': await insert('budget_codes', { project_id: p.id, code: '' }); return true;
       case 'del-code': if (await confirmBox('למחוק את מספר התב״ר?')) await remove('budget_codes', id); return true;
       case 'add-auth': authForm(p); return true;
@@ -139,6 +141,26 @@ async function moveMilestone(p, id) {
     const m = get('milestones', order[k]);
     if (m.sort_order !== k) await update('milestones', m.id, { sort_order: k });
   }
+}
+
+function teamForm(p) {
+  const people = sortedContacts().filter((c) => c.id !== p.manager_contact_id);
+  formModal({
+    title: 'צוות הפרויקט', wide: true,
+    fields: [
+      { name: 'team_ids', label: 'אנשי הצוות הרלוונטיים לפרויקט', type: 'multiselect', options: people.map((c) => ({ value: c.id, label: c.name + (c.title ? ` – ${c.title}` : '') + (c.is_core ? ' ★' : '') })), value: p.team_ids || [], help: '★ = צוות קבוע, משתתף בכל הישיבות ממילא' },
+      ...(canEditContacts() ? [
+        { name: 'new_name', label: 'הוספת איש קשר חדש לצוות: שם', placeholder: 'לא חובה' },
+        { name: 'new_title', label: 'תפקיד', placeholder: 'לא חובה' },
+      ] : []),
+    ],
+    onSubmit: async (v) => {
+      const ids = [...v.team_ids];
+      if (v.new_name) ids.push((await insert('contacts', { name: v.new_name, title: v.new_title || null })).id);
+      await update('projects', p.id, { team_ids: ids });
+      toast('הצוות עודכן');
+    },
+  });
 }
 
 function catsForm(p) {

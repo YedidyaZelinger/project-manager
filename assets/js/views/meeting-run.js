@@ -4,7 +4,7 @@ import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue } from '../util.js';
 import { contactName, catNames, catsOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
 import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
-import { downloadProtocol, schedule } from './meetings.js';
+import { downloadProtocol, schedule, peopleNames } from './meetings.js';
 
 const pos = {};
 const ensured = new Set();
@@ -109,6 +109,7 @@ export function renderMeetingRun(el, [id]) {
       <div class="break-icon">☕</div>
       <h1>${esc(s.it.label || 'הפסקה')}</h1>
       <p class="big muted">${s.it.minutes} דקות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</p>
+      ${s.it.note ? `<p class="break-note">${esc(s.it.note)}</p>` : ''}
       ${live ? `<div class="break-clock" id="breakClock" data-mid="${m.id}" data-idx="${s.it.idx}" data-plan="${Number(s.it.minutes) || 0}"></div><p class="muted">זמן שנותר להפסקה</p>` : ''}
       ${next ? `<p class="break-next">הבא בסדר היום: <b>${esc(next.project.name)}</b></p>` : ''}
     </div>`;
@@ -260,7 +261,7 @@ function projBanner(s, n, i, canNotes, total) {
     <div class="pb-num"><b>${s.it.num}</b><small>מתוך ${total}</small></div>
     <div class="pb-main">
       <h1><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
-      <div class="pb-meta">${cat ? esc(cat) + ' · ' : ''}${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${HEALTH[p.health]} · התקדמות ${sum.progress == null ? '—' : sum.progress + '%'} · ${sum.openTasks} משימות פתוחות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</div>
+      <div class="pb-meta">${cat ? esc(cat) + ' · ' : ''}מנהל: ${esc(contactName(p.manager_contact_id) || '—')}${peopleNames(p) ? ` · משתתפים: ${esc(peopleNames(p))}` : ''} · ${HEALTH[p.health]} · התקדמות ${sum.progress == null ? '—' : sum.progress + '%'} · ${sum.openTasks} משימות פתוחות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</div>
     </div>
     <div class="pb-side">
       <div class="pb-steps" role="tablist">

@@ -59,14 +59,15 @@ export function buildAgenda(d, data) {
     label('מועד הדיון', data.date),
     label('שעות', `${data.from || ''}${data.to ? ' – ' + data.to : ''}`),
     ...(data.location ? [label('מקום', data.location)] : []),
+    ...(data.core?.length ? [h2('צוות קבוע (בכל הנושאים)'), para(data.core.join(', '))] : []),
     h2('משתתפים'),
     ...(data.participants.length ? data.participants.map((p) => para(`• ${p.name}${p.title ? ` – ${p.title}` : ''}`)) : [para('—')]),
     h2('סדר היום'),
-    table(['#', 'פרויקט', 'מנהל', 'סטטוס', 'התקדמות', 'משימות פתוחות', 'זמן'],
+    table(['#', 'פרויקט', 'משתתפים בנושא', 'סטטוס', 'התקדמות', 'משימות פתוחות', 'זמן'],
       (() => { let n = 0; return data.items.map((it) => (it.isBreak
         ? [{ text: '', fill: 'F1F5F9' }, { text: it.name, fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: '', fill: 'F1F5F9' }, { text: it.slot || '', fill: 'F1F5F9' }]
-        : [String(++n), it.name, it.manager || '—', `${it.status} · ${it.health}`, it.progress == null ? '—' : it.progress + '%', `${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`, it.slot || ''])); })(),
-      [5, 26, 15, 16, 11, 13, 14]),
+        : [String(++n), it.name, it.team || 'צוות קבוע', `${it.status} · ${it.health}`, it.progress == null ? '—' : it.progress + '%', `${it.openTasks}${it.lateTasks ? ` (${it.lateTasks} באיחור)` : ''}`, it.slot || ''])); })(),
+      [5, 26, 20, 14, 9, 12, 14]),
     spacer(),
     para(run('המצע הופק ממערכת ניהול הפרויקטים.', { size: 18, color: '6B7280' }), { before: 200 }),
   ];

@@ -45,11 +45,13 @@ function contactsTab() {
   const ed = canEditContacts();
   const contacts = sortedContacts();
   const profOpts = [...rows('profiles')].sort((a, b) => a.full_name.localeCompare(b.full_name, 'he')).map((p) => ({ value: p.id, label: `${p.full_name} (${p.username})` }));
-  return `<p class="muted">כל מי שיכול להיות מנהל פרויקט או אחראי על משימה, גם אם אין לו משתמש במערכת. כדי שמנהל פרויקט יוכל לערוך את הפרויקטים שלו, יש לקשר אותו למשתמש שלו.</p>
-  ${contacts.length ? `<div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם</th><th>תפקיד</th><th>מייל</th><th>טלפון</th><th>משתמש מקושר</th><th>משימות פתוחות</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>
+  return `<p class="muted">כל מי שיכול להיות מנהל פרויקט, חבר בצוות או אחראי על משימה, גם אם אין לו משתמש במערכת. "צוות קבוע" = משתתף בכל ישיבות הסטטוס, ולכן לא משפיע על קיבוץ הפרויקטים במצע. כדי שמנהל פרויקט יוכל לערוך את הפרויקטים שלו, יש לקשר אותו למשתמש שלו.</p>
+  ${contacts.length ? `<div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם</th><th>תפקיד</th><th>מייל</th><th>טלפון</th><th>צוות קבוע</th><th>משתמש מקושר</th><th>פרויקטים</th><th>משימות פתוחות</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>
   ${contacts.map((c) => `<tr><td>${ii('contacts', c, 'name', { editable: ed })}</td><td>${ii('contacts', c, 'title', { editable: ed })}</td>
     <td>${ii('contacts', c, 'email', { editable: ed, cls: 'ltr' })}</td><td>${ii('contacts', c, 'phone', { editable: ed, cls: 'ltr' })}</td>
+    <td class="c">${ii('contacts', c, 'is_core', { kind: 'bool', editable: canEditAll() })}</td>
     <td>${ii('contacts', c, 'user_id', { options: profOpts, kind: 'select', editable: isAdmin(), emptyLabel: 'ללא' })}</td>
+    <td class="c">${rows('projects').filter((p) => p.manager_contact_id === c.id || (p.team_ids || []).includes(c.id)).length}</td>
     <td class="c">${rows('tasks').filter((t) => t.responsible_contact_id === c.id && t.status !== 'done').length}</td>
     ${ed ? `<td>${canEditAll() ? `<button class="icon-btn" data-act="del-contact" data-id="${c.id}" title="מחיקה">${icon('trash', 16)}</button>` : ''}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>` : '<p>אין עדיין אנשי קשר.</p>'}

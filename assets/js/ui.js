@@ -129,17 +129,18 @@ function fieldHtml(f) {
       const optMap = new Map((f.options || []).map((o) => [String(o.value), o]));
       const chosenIds = new Set(items.filter((x) => x.type === 'project').map((x) => String(x.id)));
       const listHtml = items.filter((x) => x.type === 'break' || optMap.has(String(x.id)))
-        .map((x) => orderItem(x.type === 'break' ? { type: 'break', minutes: x.minutes, label: x.label } : { type: 'project', id: x.id, label: optMap.get(String(x.id)).label, minutes: x.minutes, manual: x.manual }, f.agenda)).join('');
-      input = `<div class="order-field ${f.agenda ? 'agenda' : ''}" data-name="${f.name}">
+        .map((x) => orderItem(x.type === 'break' ? { type: 'break', minutes: x.minutes, label: x.label, note: x.note, auto: x.auto } : { type: 'project', id: x.id, label: optMap.get(String(x.id)).label, minutes: x.minutes, manual: x.manual, peopleText: peopleText(optMap.get(String(x.id)).people, f.names) }, f.agenda)).join('');
+      input = `<div class="order-field ${f.agenda ? 'agenda' : ''}" data-name="${f.name}" data-names="${esc(JSON.stringify(f.names || {}))}" data-core="${esc((f.core || []).join(' '))}">
         <div class="order-bulk">
           <button type="button" class="btn btn-sm" data-bulk="all">הוספת כל הפרויקטים</button>
           ${f.agenda ? `<button type="button" class="btn btn-sm" data-bulk="break">☕ הוספת הפסקה</button>` : ''}
+          ${f.agenda && f.names ? `<button type="button" class="btn btn-sm btn-accent" data-bulk="arrange" title="קיבוץ פרויקטים עם אותם אנשי צוות, והפסקה בכל החלפת משתתפים">${icon('users', 14)} סידור אוטומטי לפי צוותים</button>` : ''}
           <button type="button" class="btn btn-sm" data-bulk="clear">ניקוי הרשימה</button>
         </div>
         ${(f.groups || []).length ? `<div class="order-groups"><span class="muted">הוספה לפי קטגוריה:</span>${f.groups.map((g) => `<button type="button" class="cat-tag grp-btn" style="--c:${esc(g.color || '#64748b')}" data-group="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>` : ''}
         <div class="order-add">
           <input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">
-          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
+          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" data-people="${esc((o.people || []).join(' '))}" ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
             <div class="pool-empty muted" hidden>לא נמצאו פרויקטים</div></div>
         </div>
         <div class="order-head">סדר ${f.agenda ? 'הדיון' : 'ההצגה'} · נבחרו <b class="order-count">${chosenIds.size}</b> פרויקטים (אפשר לשנות סדר בחיצים)
@@ -154,10 +155,13 @@ function fieldHtml(f) {
   return `<div class="${cls}"><label for="${id}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
 }
 
-const orderItem = (it, agenda) => `<li data-type="${it.type}" data-value="${esc(it.type === 'break' ? 'break' : it.id)}" ${it.manual ? 'data-manual="1"' : ''} class="${it.type === 'break' ? 'is-break' : ''}">
+const peopleText = (ids, names) => (ids || []).map((id) => names?.[id]).filter(Boolean).join(', ');
+const orderItem = (it, agenda) => `<li data-type="${it.type}" data-value="${esc(it.type === 'break' ? 'break' : it.id)}" ${it.manual ? 'data-manual="1"' : ''} ${it.auto ? 'data-auto="1"' : ''} data-note="${esc(it.note || '')}" class="${it.type === 'break' ? 'is-break' : ''}">
   <span class="order-name">${it.type === 'break' ? `☕ <input class="break-label" value="${esc(it.label || 'הפסקה')}" aria-label="שם ההפסקה">` : esc(it.label)}</span>
   ${agenda ? `<span class="order-min"><input type="number" min="0" step="1" inputmode="numeric" value="${esc(it.minutes ?? (it.type === 'break' ? 10 : 0))}" aria-label="דקות"> דק׳<span class="order-time"></span></span>` : ''}
-  <span class="order-btns"><button type="button" class="icon-btn sm" data-up title="למעלה">${icon('up', 14)}</button><button type="button" class="icon-btn sm" data-down title="למטה">${icon('down', 14)}</button><button type="button" class="icon-btn sm" data-del title="הסרה">${icon('close', 14)}</button></span></li>`;
+  <span class="order-btns"><button type="button" class="icon-btn sm" data-up title="למעלה">${icon('up', 14)}</button><button type="button" class="icon-btn sm" data-down title="למטה">${icon('down', 14)}</button><button type="button" class="icon-btn sm" data-del title="הסרה">${icon('close', 14)}</button></span>
+  ${it.type === 'break' && it.note ? `<div class="order-note">${esc(it.note)}</div>` : ''}
+  ${it.type === 'project' && it.peopleText ? `<div class="order-people">${icon('users', 12)} ${esc(it.peopleText)}</div>` : ''}</li>`;
 
 const toMin = (t) => { if (!t) return null; const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
 const fmtMin = (x) => `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(Math.round(x % 60)).padStart(2, '0')}`;
@@ -220,7 +224,62 @@ function wireOrderFields(root) {
     };
     search.addEventListener('input', () => refresh(false));
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pool.querySelector('.pool-item:not([hidden])')?.click(); } });
-    const add = (b) => list.insertAdjacentHTML('beforeend', orderItem({ type: 'project', id: b.dataset.value, label: b.querySelector('.pool-name').textContent }, agenda));
+    const names = JSON.parse(of.dataset.names || '{}');
+    const core = (of.dataset.core || '').split(' ').filter(Boolean);
+    const peopleOf = (val) => (pool.querySelector(`.pool-item[data-value="${CSS.escape(val)}"]`)?.dataset.people || '').split(' ').filter(Boolean);
+    const add = (b) => list.insertAdjacentHTML('beforeend', orderItem({ type: 'project', id: b.dataset.value, label: b.querySelector('.pool-name').textContent, peopleText: peopleText(peopleOf(b.dataset.value), names) }, agenda));
+    // קיבוץ לפי צוותים: פרויקטים שהצוות שלהם מוכל בצוות של קבוצה קיימת נכנסים אליה; בין קבוצות – הפסקה להחלפת משתתפים
+    const arrange = () => {
+      const projs = [...list.children].filter((li) => li.dataset.type === 'project');
+      if (!projs.length) { toast('בחרו קודם פרויקטים לסדר היום', 'err'); return; }
+      const items = projs.map((li) => ({ li, set: new Set(peopleOf(li.dataset.value)) }));
+      items.sort((a, b) => b.set.size - a.set.size);
+      const sections = [];
+      const coreOnly = { people: new Set(), items: [] };
+      for (const it of items) {
+        if (!it.set.size) { coreOnly.items.push(it); continue; }
+        let sec = sections.find((x) => [...it.set].every((pid) => x.people.has(pid)));
+        if (!sec) {
+          // אם אין קבוצה מכילה – קבוצה עם חפיפה גבוהה (לפחות חצי מהאנשים)
+          sec = sections.find((x) => { const inter = [...it.set].filter((pid) => x.people.has(pid)).length; return inter / it.set.size >= 0.5 && inter / x.people.size >= 0.5; });
+          if (sec) it.set.forEach((pid) => sec.people.add(pid));
+        }
+        if (!sec) { sec = { people: new Set(it.set), items: [] }; sections.push(sec); }
+        sec.items.push(it);
+      }
+      // סדר הקבוצות: מתחילים בצוות הקבוע בלבד, ואז כל פעם הקבוצה עם החפיפה הגדולה ביותר לקודמת
+      const ordered = coreOnly.items.length ? [coreOnly] : [];
+      const rest = [...sections];
+      let prev = ordered[0] || null;
+      while (rest.length) {
+        let bi = 0;
+        if (prev) {
+          let best = -1;
+          rest.forEach((x, i) => { const inter = [...x.people].filter((pid) => prev.people.has(pid)).length; const sc = inter / (new Set([...x.people, ...prev.people]).size || 1); if (sc > best) { best = sc; bi = i; } });
+        }
+        prev = rest.splice(bi, 1)[0]; ordered.push(prev);
+      }
+      const keepBreaks = [...list.children].filter((li) => li.dataset.type === 'break' && !li.dataset.auto);
+      list.innerHTML = '';
+      const nm = (set) => [...set].map((pid) => names[pid]).filter(Boolean).join(', ');
+      ordered.forEach((sec, k) => {
+        if (k > 0) {
+          const before = ordered[k - 1].people;
+          const inn = new Set([...sec.people].filter((pid) => !before.has(pid)));
+          const out = new Set([...before].filter((pid) => !sec.people.has(pid)));
+          const note = [inn.size ? `נכנסים: ${nm(inn)}` : '', out.size ? `יוצאים: ${nm(out)}` : ''].filter(Boolean).join(' · ');
+          list.insertAdjacentHTML('beforeend', orderItem({ type: 'break', minutes: 5, label: 'הפסקה – החלפת משתתפים', note, auto: true }, true));
+        }
+        sec.items.forEach((it) => list.appendChild(it.li));
+      });
+      keepBreaks.forEach((li) => list.appendChild(li));
+      // המשתתפים: הצוות הקבוע + כל אנשי הצוות של הפרויקטים שנבחרו
+      const all = new Set(core);
+      items.forEach((it) => it.set.forEach((pid) => all.add(pid)));
+      form?.querySelectorAll('.checklist[data-name="participant_ids"] input').forEach((cb) => { if (all.has(cb.value)) cb.checked = true; });
+      refresh();
+      toast(`סודרו ${ordered.length} קבוצות עם ${Math.max(0, ordered.length - 1)} הפסקות להחלפת משתתפים${keepBreaks.length ? '. הפסקות שהוספתם ידנית הועברו לסוף – אפשר להזיז אותן' : ''}`);
+    };
     pool.onclick = (e) => { const b = e.target.closest('.pool-item'); if (!b) return; add(b); refresh(); };
     of.addEventListener('click', (e) => {
       const bulk = e.target.closest('[data-bulk]');
@@ -229,6 +288,7 @@ function wireOrderFields(root) {
       const mode = bulk?.dataset.bulk;
       if (mode === 'clear') { list.innerHTML = ''; refresh(); return; }
       if (mode === 'split') { autoSplit(true); schedule(); return; }
+      if (mode === 'arrange') { arrange(); return; }
       if (mode === 'break') { list.insertAdjacentHTML('beforeend', orderItem({ type: 'break', minutes: 10, label: 'הפסקה' }, true)); refresh(); list.lastElementChild.scrollIntoView({ block: 'nearest' }); return; }
       const chosen = new Set([...list.children].map((li) => li.dataset.value));
       let n = 0;
@@ -266,7 +326,7 @@ function readForm(form, fields) {
         ? lis.map((li) => {
           const minutes = Math.max(0, Math.round(Number(li.querySelector('.order-min input').value) || 0));
           return li.dataset.type === 'break'
-            ? { type: 'break', minutes, label: li.querySelector('.break-label').value.trim() || 'הפסקה' }
+            ? { type: 'break', minutes, label: li.querySelector('.break-label').value.trim() || 'הפסקה', ...(li.dataset.note ? { note: li.dataset.note } : {}), ...(li.dataset.auto ? { auto: true } : {}) }
             : { type: 'project', id: li.dataset.value, minutes, ...(li.dataset.manual ? { manual: true } : {}) };
         })
         : lis.map((li) => li.dataset.value);

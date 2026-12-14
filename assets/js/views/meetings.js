@@ -1,7 +1,7 @@
 // ישיבות סטטוס: רשימה, הגדרה, מצע לדיון ופרוטוקול
 import { rows, get, insert, update, remove, canEditAll } from '../api.js';
 import { esc, fmtDate, fmtTime, fmtMoney, PROJECT_STATUS, HEALTH, TASK_STATUS, isTaskOverdue, todayISO, isMilestoneOverdue } from '../util.js';
-import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories } from '../model.js';
+import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories, projectPeople, coreContacts } from '../model.js';
 import { icon, formModal, confirmBox, toast, toastErr, emptyState, downloadBlob } from '../ui.js';
 import { buildAgenda, buildProtocol, loadDocx } from '../docs.js';
 
@@ -30,8 +30,8 @@ export function meetingForm(m = null) {
       { name: 'location', label: 'מקום', value: m?.location || '' },
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
-      { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') })), value: m?.participant_ids || [] },
-      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [] })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })) },
+      { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') + (c.is_core ? ' ★' : '') })), value: m?.participant_ids || coreContacts().map((c) => c.id), help: '★ = צוות קבוע. "סידור אוטומטי לפי צוותים" מסמן גם את אנשי הצוות של הפרויקטים' },
+      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [], people: projectPeople(p) })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })), names: Object.fromEntries(rows('contacts').map((c) => [c.id, c.name])), core: coreContacts().map((c) => c.id) },
     ],
     submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
     onSubmit: async (v) => {
@@ -72,11 +72,11 @@ export function renderMeeting(el, [id]) {
     </div>
     <div class="card"><h2>סדר היום</h2>
       <ol class="agenda-list">${(() => { let num = 0; return sched.map((it) => {
-        if (it.type === 'break') return `<li class="agenda-break">☕ ${esc(it.label || 'הפסקה')} <span class="muted">· ${it.minutes} דק׳${it.from ? ` · ${it.from}–${it.to}` : ''}</span></li>`;
+        if (it.type === 'break') return `<li class="agenda-break">☕ ${esc(it.label || 'הפסקה')} <span class="muted">· ${it.minutes} דק׳${it.from ? ` · ${it.from}–${it.to}` : ''}</span>${it.note ? `<div class="order-note">${esc(it.note)}</div>` : ''}</li>`;
         const p = it.project; const s = projectSummary(p);
         const n = rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === p.id);
         return `<li value="${++num}"><a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>${n?.skipped ? ' <span class="pill st-gray">לא נדון</span>' : ''}
-          <div class="muted">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${s.openTasks} משימות פתוחות${it.minutes ? ` · ${it.minutes} דק׳` : ''}${it.from ? ` · ${it.from}–${it.to}` : ''}</div>
+          <div class="muted">${esc(peopleNames(p) || 'הצוות הקבוע בלבד')} · ${s.openTasks} משימות פתוחות${it.minutes ? ` · ${it.minutes} דק׳` : ''}${it.from ? ` · ${it.from}–${it.to}` : ''}</div>
           ${m.status === 'closed' && n && (n.notes || n.decisions) ? `<div class="agenda-notes">${n.notes ? `<div><b>דיון:</b> ${esc(n.notes)}</div>` : ''}${n.decisions ? `<div><b>החלטות:</b> ${esc(n.decisions)}</div>` : ''}</div>` : ''}
         </li>`;
       }).join(''); })()}</ol>
@@ -119,6 +119,8 @@ export function getAgenda(m) {
   return items.filter((x) => x.type === 'break' || get('projects', x.id));
 }
 
+export const peopleNames = (p) => projectPeople(p).map((id) => contactName(id)).filter(Boolean).join(', ');
+
 // פריטי סדר היום עם שעות
 export function schedule(m) {
   let cur = toMin(m.start_time);
@@ -140,10 +142,10 @@ const fileName = (prefix, m) => `${prefix} - ${m.subject} - ${m.meeting_date}.do
 
 export async function downloadAgenda(m) {
   const d = await loadDocx();
-  const data = { ...baseData(m), items: schedule(m).map((it) => {
-    if (it.type === 'break') return { isBreak: true, name: `☕ ${it.label || 'הפסקה'}`, slot: it.from ? `${it.from}–${it.to}` : `${it.minutes} דק׳` };
+  const data = { ...baseData(m), core: coreContacts().map((c) => c.name + (c.title ? ` (${c.title})` : '')), items: schedule(m).map((it) => {
+    if (it.type === 'break') return { isBreak: true, name: `☕ ${it.label || 'הפסקה'}${it.note ? ` (${it.note})` : ''}`, slot: it.from ? `${it.from}–${it.to}` : `${it.minutes} דק׳` };
     const p = it.project; const s = projectSummary(p);
-    return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: it.from ? `${it.from}–${it.to}` : (it.minutes ? `${it.minutes} דק׳` : '') };
+    return { name: p.name, manager: contactName(p.manager_contact_id), team: peopleNames(p), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress, openTasks: s.openTasks, lateTasks: s.lateTasks, slot: it.from ? `${it.from}–${it.to}` : (it.minutes ? `${it.minutes} דק׳` : '') };
   }) };
   downloadBlob(await d.Packer.toBlob(buildAgenda(d, data)), fileName('מצע לדיון', m));
 }
@@ -152,9 +154,9 @@ export function agendaText(m) {
   const b = baseData(m);
   let i = 0;
   const lines = schedule(m).map((it) => (it.type === 'break'
-    ? `   ☕ ${it.label || 'הפסקה'}${it.from ? ` (${it.from}–${it.to})` : ` (${it.minutes} דק׳)`}`
-    : `${++i}. ${it.project.name}${it.from ? ` (${it.from}–${it.to})` : ''}`));
-  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום:\n${lines.join('\n')}\n\nבברכה`;
+    ? `   ☕ ${it.label || 'הפסקה'}${it.from ? ` (${it.from}–${it.to})` : ` (${it.minutes} דק׳)`}${it.note ? ` – ${it.note}` : ''}`
+    : `${++i}. ${it.project.name}${it.from ? ` (${it.from}–${it.to})` : ''}${peopleNames(it.project) ? ` – משתתפים: ${peopleNames(it.project)}` : ''}`));
+  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nצוות קבוע: ${coreContacts().map((c) => c.name).join(', ')}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום (בכל נושא מצוינים המשתתפים הנוספים לצוות הקבוע):\n${lines.join('\n')}\n\nבברכה`;
 }
 
 function mailAgenda(m) {
@@ -181,7 +183,7 @@ export async function downloadProtocol(m) {
     generalNotes: m.general_notes || '',
     projects: projects.map((p) => {
       const s = projectSummary(p); const n = notesOf(p.id);
-      return { name: p.name, manager: contactName(p.manager_contact_id), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress,
+      return { name: p.name, manager: contactName(p.manager_contact_id), team: peopleNames(p), status: PROJECT_STATUS[p.status], health: HEALTH[p.health], progress: s.progress,
         budget: { approved: fmtMoney(s.budget.approved), reported: fmtMoney(s.budget.reported), received: fmtMoney(s.budget.received) },
         skipped: !!n.skipped, notes: n.notes || '', decisions: n.decisions || '', lateMilestones: rows('milestones').filter((x) => x.project_id === p.id && isMilestoneOverdue(x)).length };
     }),

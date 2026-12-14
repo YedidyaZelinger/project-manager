@@ -42,6 +42,15 @@ export const catsOf = (p) => (p.category_ids || []).map((id) => get('categories'
   .sort((a, b) => (a.sort_order - b.sort_order) || String(a.name).localeCompare(String(b.name), 'he'));
 export const hasCat = (p, id) => (p.category_ids || []).includes(id);
 export const catNames = (p) => catsOf(p).map((c) => c.name).join(', ');
+
+// צוות הפרויקט (מלבד המנהל) ואנשי הקשר הרלוונטיים לישיבה (מנהל + צוות, ללא הצוות הקבוע)
+export const teamOf = (p) => (p.team_ids || []).map((id) => get('contacts', id)).filter(Boolean)
+  .sort((a, b) => (b.is_core - a.is_core) || String(a.name).localeCompare(String(b.name), 'he'));
+export function projectPeople(p) {
+  const ids = [p.manager_contact_id, ...(p.team_ids || [])].filter(Boolean);
+  return [...new Set(ids)].filter((id) => { const c = get('contacts', id); return c && !c.is_core; });
+}
+export const coreContacts = () => rows('contacts').filter((c) => c.is_core).sort((a, b) => String(a.name).localeCompare(String(b.name), 'he'));
 export const sortedContacts = () => [...rows('contacts')].sort(byName);
 export const sortedCategories = () => [...rows('categories')].sort((a, b) => (a.sort_order - b.sort_order) || byName(a, b));
 export const sortedProjects = () => [...rows('projects')].sort(byName);
