@@ -19,8 +19,9 @@ export function renderSettings(el, [tab = 'categories']) {
   if (tab === 'contacts') content = contactsTab();
   if (tab === 'users') content = usersTab();
   if (tab === 'account') content = accountTab();
+  const pend = isAdmin() ? rows('profiles').filter((u) => u.pending).length : 0;
   el.innerHTML = `<div class="page-head"><h1>הגדרות</h1></div>
-    <nav class="tabs">${tabs.map((t) => `<a href="#/settings/${t.key}" class="${t.key === tab ? 'on' : ''}">${t.label}</a>`).join('')}</nav>
+    <nav class="tabs">${tabs.map((t) => `<a href="#/settings/${t.key}" class="${t.key === tab ? 'on' : ''}">${t.label}${t.key === 'users' && pend ? ` <i class="tab-badge">${pend}</i>` : ''}</a>`).join('')}</nav>
     <div class="card tab-body">${content}</div>`;
   el.onclick = (e) => handle(e, tab, el);
 }
@@ -59,15 +60,46 @@ function contactsTab() {
 }
 
 // ===== משתמשים =====
+function lastSeen(u) {
+  if (store.online?.some?.((o) => o.uid === u.id)) return '<span class="online-dot"></span> מחובר עכשיו';
+  if (!u.last_seen_at) return '<span class="muted">—</span>';
+  const d = new Date(u.last_seen_at), mins = Math.round((Date.now() - d) / 60000);
+  if (mins < 60) return `לפני ${Math.max(1, mins)} דק'`;
+  const today = new Date().toDateString() === d.toDateString();
+  const t = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  return today ? `היום ${t}` : `${d.toLocaleDateString('he-IL')} ${t}`;
+}
+const joinUrl = () => `${location.origin}${location.pathname}#/join`;
+
+function joinBox(pending) {
+  return `<div class="join-box">
+    <div class="join-link"><b>${icon('users', 16)} קישור הצטרפות</b>
+      <span class="muted small">שולחים את הקישור למי שצריך גישה. הוא ממלא פרטים, והבקשה מופיעה כאן לאישור.</span>
+      <div class="copy-row"><input class="inl ltr-cell" readonly value="${esc(joinUrl())}" id="joinUrl"><button class="btn btn-sm" data-act="copy-join">${icon('copy', 14)} העתקה</button></div>
+    </div>
+    ${pending.length ? `<h3>בקשות הצטרפות ממתינות (${pending.length})</h3>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>שם מלא</th><th>תפקיד</th><th>טלפון</th><th>מייל</th><th>שם משתמש</th><th>התקבלה</th><th></th></tr></thead><tbody>
+    ${pending.map((u) => `<tr class="row-pending"><td><b>${esc(u.full_name)}</b></td><td>${esc(u.job_title || '')}</td>
+      <td class="ltr-cell">${esc(u.phone || '')}</td><td class="ltr-cell">${esc(u.email || '')}</td><td class="ltr-cell">${esc(u.username)}</td>
+      <td class="nowrap">${u.requested_at ? new Date(u.requested_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : ''}</td>
+      <td class="nowrap"><button class="btn btn-primary btn-sm" data-act="approve-user" data-id="${u.id}">${icon('check', 14)} אישור</button>
+        <button class="btn btn-sm btn-danger-soft" data-act="reject-user" data-id="${u.id}">דחייה</button></td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+  </div>`;
+}
+
 function usersTab() {
-  const users = [...rows('profiles')].sort((a, b) => a.full_name.localeCompare(b.full_name, 'he'));
-  return `<div class="roles-help">${Object.entries(ROLE_LABELS).map(([k, v]) => `<div><b>${v}</b><span>${ROLE_HELP[k]}</span></div>`).join('')}</div>
-  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th>פעיל</th><th></th></tr></thead><tbody>
+  const all = [...rows('profiles')].sort((a, b) => a.full_name.localeCompare(b.full_name, 'he'));
+  const pending = all.filter((u) => u.pending);
+  const users = all.filter((u) => !u.pending);
+  return `${joinBox(pending)}<div class="roles-help">${Object.entries(ROLE_LABELS).map(([k, v]) => `<div><b>${v}</b><span>${ROLE_HELP[k]}</span></div>`).join('')}</div>
+  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th>פעיל</th><th>נראה לאחרונה</th><th></th></tr></thead><tbody>
   ${users.map((u) => `<tr class="${u.active ? '' : 'row-done'}">
     <td>${esc(u.full_name)}${u.id === store.userId ? ' <span class="muted">(אתה)</span>' : ''}</td>
     <td class="ltr-cell">${esc(u.username)}</td><td class="ltr-cell">${esc(u.email || '')}</td>
     <td><select class="inl" data-uact="role" data-id="${u.id}" ${u.id === store.userId ? 'disabled' : ''}>${Object.entries(ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
     <td class="c"><input type="checkbox" data-uact="active" data-id="${u.id}" ${u.active ? 'checked' : ''} ${u.id === store.userId ? 'disabled' : ''}></td>
+    <td class="nowrap small">${lastSeen(u)}</td>
     <td class="nowrap"><button class="btn btn-sm" data-act="edit-user" data-id="${u.id}">${icon('edit', 14)} פרטים</button>
       <button class="btn btn-sm" data-act="reset-pw" data-id="${u.id}">${icon('key', 14)} איפוס סיסמה</button>
       ${u.id !== store.userId ? `<button class="icon-btn" data-act="del-user" data-id="${u.id}" title="מחיקת משתמש">${icon('trash', 16)}</button>` : ''}</td>
@@ -171,6 +203,36 @@ async function handle(e, tab, el) {
         break;
       }
       case 'change-pw': changePasswordModal(); break;
+      case 'copy-join': {
+        const inp = document.getElementById('joinUrl');
+        try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand('copy'); }
+        toast('הקישור הועתק');
+        break;
+      }
+      case 'approve-user': {
+        const u = get('profiles', id);
+        const norm = (x) => String(x || '').replace(/["'״׳\s-]/g, '');
+        const match = sortedContacts().find((c) => !c.user_id && norm(c.name) === norm(u.full_name));
+        const free = sortedContacts().filter((c) => !c.user_id);
+        formModal({
+          title: `אישור הצטרפות – ${u.full_name}`,
+          fields: [
+            { name: 'role', label: 'הרשאה', type: 'select', value: 'viewer', allowEmpty: false, options: Object.entries(ROLE_LABELS).map(([k, v]) => ({ value: k, label: v })), help: 'אפשר לשנות בכל עת בטבלת המשתמשים' },
+            { name: 'contact_id', label: 'קישור לאיש קשר', type: 'select', value: match?.id || '', emptyLabel: '— ליצור איש קשר חדש —', options: [...free.map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') }))],
+              help: 'אם הוא כבר מופיע ברשימת אנשי הקשר (למשל כאחראי משימות), כדאי לקשר אליו כדי שהמשימות שלו יוצגו לו' },
+          ],
+          submitLabel: 'אישור והפעלה',
+          onSubmit: async (v) => { await backend.fn('approve', { id, role: v.role, contact_id: v.contact_id || null }); await loadAll(); toast(`${u.full_name} אושר ויכול להיכנס`); },
+        });
+        break;
+      }
+      case 'reject-user': {
+        const u = get('profiles', id);
+        if (await confirmBox(`לדחות את בקשת ההצטרפות של ${u.full_name}? הבקשה תימחק.`)) {
+          await backend.fn('delete', { id }); await loadAll(); toast('הבקשה נדחתה');
+        }
+        break;
+      }
     }
   } catch (err) { toastErr(err); }
 }

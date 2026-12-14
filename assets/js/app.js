@@ -27,6 +27,7 @@ async function showLogin() {
     <label>סיסמה<input name="p" type="password" dir="ltr" autocomplete="current-password" required></label>
     <button class="btn btn-primary btn-lg" type="submit">כניסה</button>
     <p class="muted small">שכחת סיסמה? פנה למנהל המערכת לאיפוס.</p>
+    <p class="small"><a href="#/join">אין לך משתמש? לבקשת הצטרפות</a></p>
   </form></div>`;
   const f = document.getElementById('loginForm');
   f.u.focus();
@@ -35,6 +36,39 @@ async function showLogin() {
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'מתחבר…';
     try { store.userId = await backend.signIn(f.u.value.trim(), f.p.value); await enter(); }
     catch (err) { toastErr(err); btn.disabled = false; btn.textContent = 'כניסה'; }
+  };
+}
+
+// ===== בקשת הצטרפות (קישור ציבורי) =====
+function showJoin() {
+  document.body.classList.remove('presenting');
+  app.innerHTML = `<div class="login-wrap"><form class="login-card join-card" id="joinForm" autocomplete="on">
+    <div class="login-logo">${icon('users', 32)}</div>
+    <h1>בקשת הצטרפות למערכת</h1>
+    <p class="muted">ממלאים את הפרטים, ומנהל המערכת יאשר את הבקשה. אחרי האישור אפשר להיכנס עם שם המשתמש והסיסמה שבחרת.</p>
+    <label>שם מלא *<input name="full_name" required autocomplete="name"></label>
+    <label>תפקיד<input name="job_title" placeholder="לדוגמה: מהנדס, רכזת חינוך"></label>
+    <label>טלפון<input name="phone" type="tel" dir="ltr" autocomplete="tel"></label>
+    <label>מייל<input name="email" type="email" dir="ltr" autocomplete="email"></label>
+    <label>שם משתמש לכניסה *<input name="username" dir="ltr" autocapitalize="none" required autocomplete="username"><small>אותיות אנגליות קטנות, ספרות, נקודה או מקף. לדוגמה: dana.cohen</small></label>
+    <label>סיסמה *<input name="password" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><small>לפחות 8 תווים</small></label>
+    <label>אימות סיסמה *<input name="password2" type="password" dir="ltr" required autocomplete="new-password"></label>
+    <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+    <button class="btn btn-primary btn-lg" type="submit">שליחת בקשה</button>
+    <p class="small"><a href="#/">כבר יש לך משתמש? לכניסה</a></p>
+  </form></div>`;
+  const f = document.getElementById('joinForm');
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (f.password.value !== f.password2.value) return toast('הסיסמאות אינן זהות', 'err');
+    if (!f.phone.value.trim() && !f.email.value.trim()) return toast('נא למלא טלפון או מייל', 'err');
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'שולח…';
+    try {
+      await backend.fn('join', { full_name: f.full_name.value, job_title: f.job_title.value, phone: f.phone.value, email: f.email.value, username: f.username.value.trim().toLowerCase(), password: f.password.value, website: f.website.value });
+      app.innerHTML = `<div class="login-wrap"><div class="login-card"><div class="login-logo">${icon('check', 32)}</div><h1>הבקשה נשלחה</h1>
+        <p>מנהל המערכת יבדוק את הבקשה. אחרי האישור אפשר להיכנס עם שם המשתמש <b dir="ltr">${esc(f.username.value.trim().toLowerCase())}</b> והסיסמה שבחרת.</p>
+        <a class="btn btn-primary" href="#/">למסך הכניסה</a></div></div>`;
+    } catch (err) { toastErr(err); btn.disabled = false; btn.textContent = 'שליחת בקשה'; }
   };
 }
 
@@ -68,7 +102,9 @@ async function enter() {
   app.innerHTML = '<div class="loading">טוען נתונים…</div>';
   try { await loadAll(); } catch (err) { app.innerHTML = `<div class="loading">שגיאה בטעינה: ${esc(err.message)} <button class="btn" onclick="location.reload()">נסה שוב</button></div>`; return; }
   if (!store.me || !store.me.active) {
-    app.innerHTML = `<div class="login-wrap"><div class="login-card"><h1>החשבון אינו פעיל</h1><p>פנה למנהל המערכת.</p><button class="btn" id="lo">יציאה</button></div></div>`;
+    app.innerHTML = store.me?.pending
+      ? `<div class="login-wrap"><div class="login-card"><div class="login-logo">${icon('clock', 32)}</div><h1>הבקשה ממתינה לאישור</h1><p>מנהל המערכת עדיין לא אישר את בקשת ההצטרפות שלך. נסה שוב מאוחר יותר.</p><button class="btn" id="lo">יציאה</button></div></div>`
+      : `<div class="login-wrap"><div class="login-card"><h1>החשבון אינו פעיל</h1><p>פנה למנהל המערכת.</p><button class="btn" id="lo">יציאה</button></div></div>`;
     document.getElementById('lo').onclick = logout;
     return;
   }
@@ -77,13 +113,22 @@ async function enter() {
     try { const { insert } = await import('./api.js'); await insert('contacts', { name: store.me.full_name, user_id: store.userId, email: store.me.email }); } catch { /* לא קריטי */ }
   }
   renderShell();
+  paintPendBadge();
   startRealtime();
   startPresence();
+  heartbeat();
   route();
   if (store.me.must_change_password) await changePasswordModal({ forced: true });
 }
 
-async function logout() { await backend.signOut(); store.userId = null; store.me = null; showLogin(); }
+// "נראה לאחרונה": עדכון בכניסה וכל 5 דקות
+let hb = null;
+function heartbeat() {
+  const beat = () => { if (store.userId && store.me?.active) backend.update('profiles', store.userId, { last_seen_at: new Date().toISOString() }).catch(() => {}); };
+  beat(); clearInterval(hb); hb = setInterval(beat, 5 * 60 * 1000);
+}
+
+async function logout() { clearInterval(hb); await backend.signOut(); store.userId = null; store.me = null; showLogin(); }
 
 // ===== מבנה המסך =====
 const NAV = [
@@ -98,7 +143,7 @@ function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
       <div class="brand">${icon('projects', 22)}<span>${esc(APP_NAME)}</span></div>
-      <nav class="nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
+      <nav class="nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span>${n.key === 'settings' ? '<i class="nav-badge" id="pendBadge" hidden></i>' : ''}</a>`).join('')}</nav>
       <button class="online-box" id="onlineBtn" title="מי מחובר עכשיו"><span class="online-dot"></span><span>מחוברים עכשיו: <b id="onlineCount">1</b></span></button>
       <div class="me"><div><b>${esc(store.me.full_name)}</b><span>${ROLE_LABELS[store.me.role]}</span></div>
         <button class="icon-btn" id="logout" title="יציאה">${icon('logout')}</button></div>
@@ -137,7 +182,15 @@ function showOnline() {
     modal({ title: 'מחוברים עכשיו', body: `<div id="onlineList">${onlineListHtml()}</div><p class="muted small">הרשימה מתעדכנת בזמן אמת.</p>` });
   });
 }
-store.onChange((t) => { if (t === 'presence' || t === '*' || t === 'profiles') paintOnline(); });
+function paintPendBadge() {
+  const b = document.getElementById('pendBadge'); if (!b) return;
+  const n = isAdmin() ? (store.data.profiles || []).filter((p) => p.pending).length : 0;
+  b.hidden = !n; b.textContent = n; b.title = n ? `${n} בקשות הצטרפות ממתינות` : '';
+}
+store.onChange((t) => {
+  if (t === 'presence' || t === '*' || t === 'profiles') paintOnline();
+  if (t === '*' || t === 'profiles') paintPendBadge();
+});
 
 // ===== ניתוב =====
 let current = null;
@@ -190,12 +243,17 @@ document.addEventListener('focusout', () => {
 new MutationObserver(() => { if (pending && !document.querySelector('.modal-back') && !isEditing()) { pending = false; store.emit('*'); } })
   .observe(document.body, { childList: true });
 
-window.addEventListener('hashchange', () => { if (store.me) route(); });
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#/join')) { showJoin(); return; }
+  if (store.me?.active) { if (!document.getElementById('view')) { renderShell(); startPresence(); } route(); }
+  else if (!document.getElementById('loginForm') && !store.userId) showLogin();
+});
 wireInlineSave(document);
 
 // ===== הפעלה =====
 (async () => {
   try {
+    if (location.hash.startsWith('#/join')) { showJoin(); return; }
     store.userId = await backend.getUserId();
     if (store.userId) await enter(); else await showLogin();
   } catch (err) { console.error(err); await showLogin(); }

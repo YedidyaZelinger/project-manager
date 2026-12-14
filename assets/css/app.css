@@ -518,3 +518,21 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
   .view { margin: 0; padding: 0; }
   .card { box-shadow: none; border: 1px solid var(--line); break-inside: avoid; }
 }
+
+/* ===== בקשות הצטרפות ===== */
+.join-card { max-width: 460px; }
+.join-card label small { display: block; color: var(--muted, #64748b); font-weight: 400; font-size: 12px; margin-top: 2px; }
+.hp { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+.join-box { margin-bottom: 18px; display: grid; gap: 12px; }
+.join-link { display: grid; gap: 6px; padding: 12px 14px; border: 1px dashed #93c5fd; background: #eff6ff; border-radius: 10px; }
+.join-link b { display: flex; align-items: center; gap: 6px; }
+.copy-row { display: flex; gap: 8px; align-items: center; }
+.copy-row input { flex: 1; min-width: 0; direction: ltr; text-align: left; background: #fff; }
+.join-box h3 { margin: 6px 0 0; font-size: 16px; color: #b45309; }
+.row-pending td { background: #fffbeb; }
+.btn-danger-soft { color: #b91c1c; border-color: #fecaca; }
+.btn-danger-soft:hover { background: #fef2f2; }
+.nav a { position: relative; }
+.nav-badge { margin-inline-start: auto; background: #dc2626; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+.nav-badge[hidden] { display: none; }
+.tab-badge { background: #dc2626; color: #fff; font-style: normal; font-size: 11px; border-radius: 9px; padding: 1px 6px; margin-inline-start: 4px; }
