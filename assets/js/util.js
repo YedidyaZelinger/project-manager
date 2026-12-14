@@ -36,12 +36,13 @@ export const daysFromToday = (s) => {
   return Math.round((d - t) / 86400000);
 };
 
-export const ROLE_LABELS = { admin: 'מנהל מערכת', editor: 'עורך', pm: 'מנהל פרויקט', viewer: 'צופה' };
+export const ROLE_LABELS = { admin: 'מנהל מערכת', editor: 'עורך', meetings: 'עורך ומנהל ישיבות', pm: 'מנהל פרויקט', viewer: 'צופה' };
 export const ROLE_HELP = {
-  admin: 'עריכת הכול, כולל ניהול משתמשים',
-  editor: 'עריכת כל הפרויקטים, הקטגוריות והישיבות',
-  pm: 'צפייה בהכול, עריכת הפרויקטים שהוא מנהל בלבד',
-  viewer: 'צפייה בלבד',
+  admin: 'עריכת הכול, כולל ניהול משתמשים וישיבות',
+  editor: 'עריכת כל הפרויקטים והקטגוריות, בלי מסך ישיבות',
+  meetings: 'כמו עורך, וגם מסך הישיבות: מצע, ניהול ישיבה ופרוטוקול',
+  pm: 'צפייה בהכול, עריכת הפרויקטים שהוא מנהל בלבד, בלי מסך ישיבות',
+  viewer: 'צפייה בלבד, בלי מסך ישיבות',
 };
 
 export const PROJECT_STATUS = {

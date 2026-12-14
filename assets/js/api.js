@@ -160,8 +160,9 @@ export async function remove(table, id) {
 // ===== הרשאות (משקף את ההרשאות שבמסד הנתונים) =====
 export const role = () => (store.me?.active ? store.me.role : null);
 export const isAdmin = () => role() === 'admin';
-export const canEditAll = () => ['admin', 'editor'].includes(role());
-export const canEditContacts = () => ['admin', 'editor', 'pm'].includes(role());
+export const canEditAll = () => ['admin', 'editor', 'meetings'].includes(role());
+export const canMeet = () => ['admin', 'meetings'].includes(role());
+export const canEditContacts = () => ['admin', 'editor', 'meetings', 'pm'].includes(role());
 export function canEditProject(p) {
   if (!p) return false;
   if (canEditAll()) return true;

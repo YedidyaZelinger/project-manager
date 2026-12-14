@@ -1,5 +1,5 @@
 // נקודת הכניסה: התחברות, מבנה המסך וניתוב
-import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin, startPresence, updatePresence, get } from './api.js';
+import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin, canMeet, startPresence, updatePresence, get } from './api.js';
 import { esc, ROLE_LABELS } from './util.js';
 import { APP_NAME } from './config.js';
 import { icon, toast, toastErr, wireInlineSave } from './ui.js';
@@ -139,18 +139,19 @@ const NAV = [
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
+const navItems = () => NAV.filter((n) => n.key !== 'meetings' || canMeet());
 function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
       <div class="brand">${icon('projects', 22)}<span>${esc(APP_NAME)}</span></div>
-      <nav class="nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span>${n.key === 'settings' ? '<i class="nav-badge" id="pendBadge" hidden></i>' : ''}</a>`).join('')}</nav>
+      <nav class="nav">${navItems().map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span>${n.key === 'settings' ? '<i class="nav-badge" id="pendBadge" hidden></i>' : ''}</a>`).join('')}</nav>
       <button class="online-box" id="onlineBtn" title="מי מחובר עכשיו"><span class="online-dot"></span><span>מחוברים עכשיו: <b id="onlineCount">1</b></span></button>
       <div class="me"><div><b>${esc(store.me.full_name)}</b><span>${ROLE_LABELS[store.me.role]}</span></div>
         <button class="icon-btn" id="logout" title="יציאה">${icon('logout')}</button></div>
     </aside>
     <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><span class="topbar-actions"><button class="online-mini" id="onlineBtn2" title="מי מחובר עכשיו"><span class="online-dot"></span><b id="onlineCount2">1</b></button><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></span></header>
     <main id="view" class="view"></main>
-    <nav class="bottom-nav">${NAV.map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
+    <nav class="bottom-nav">${navItems().map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
   </div>`;
   document.getElementById('logout').onclick = logout;
   document.getElementById('logout2').onclick = logout;
@@ -198,7 +199,8 @@ function route() {
   const view = document.getElementById('view');
   if (!view) return;
   const parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
-  const [name, ...args] = parts;
+  let [name, ...args] = parts;
+  if ((name === 'meetings' || name === 'meeting') && !canMeet()) { name = 'dashboard'; args = []; }
   const isRun = name === 'meeting' && args[1] === 'run';
   if (!isRun) leaveRun();
   const navKey = { project: 'projects', meeting: 'meetings' }[name] || name;
