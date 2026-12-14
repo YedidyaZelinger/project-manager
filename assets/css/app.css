@@ -571,14 +571,17 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 /* ===== אישורי מליאה / ממונה ===== */
 .apv-wrap { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .apv { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px 2px 6px; border-radius: 999px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; white-space: nowrap; }
-.apv.on { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.apv.st-approved { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.apv.st-na { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
 .apv i, .apv-item i { font-style: normal; font-weight: 700; font-size: 11px; width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: currentColor; }
 .apv i { color: inherit; }
 .apv i { background: none; border: 1px solid currentColor; }
 .pc-apv { margin: 6px 0 2px; }
 .apv-edit { display: flex; gap: 10px; flex-wrap: wrap; }
 .apv-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 10px; }
-.apv-item.on { border-color: #a7f3d0; background: #ecfdf5; }
+.apv-item.st-approved { border-color: #a7f3d0; background: #ecfdf5; }
+.apv-item.st-na { border-color: #e2e8f0; background: #f8fafc; }
+.apv-item select { width: auto; }
 .apv-item i { width: 22px; height: 22px; font-size: 13px; background: #1e3a8a; color: #fff; }
 .apv-item .chk { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; }
 .apv-item input[type=date] { width: auto; }

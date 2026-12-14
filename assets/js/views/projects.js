@@ -12,9 +12,9 @@ export function renderProjects(el) {
   let list = rows('projects').filter((p) => {
     if (filters.status === 'live' && ['done', 'cancelled'].includes(p.status)) return false;
     if (filters.status && filters.status !== 'live' && filters.status !== 'all' && p.status !== filters.status) return false;
-    if (filters.apv === 'no-ple' && p.plenary_approved) return false;
-    if (filters.apv === 'no-sup' && p.supervisor_approved) return false;
-    if (filters.apv === 'both' && !(p.plenary_approved && p.supervisor_approved)) return false;
+    if (filters.apv === 'no-ple' && p.plenary_status !== 'pending') return false;
+    if (filters.apv === 'no-sup' && p.supervisor_status !== 'pending') return false;
+    if (filters.apv === 'both' && !(p.plenary_status !== 'pending' && p.supervisor_status !== 'pending')) return false;
     if (filters.cat && (filters.cat === 'none' ? catsOf(p).length : !hasCat(p, filters.cat))) return false;
     if (q) {
       const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code).join(' ')
@@ -43,7 +43,7 @@ export function renderProjects(el) {
       ${Object.entries(PROJECT_STATUS).map(([k, v]) => `<option value="${k}" ${filters.status === k ? 'selected' : ''}>${v}</option>`).join('')}
     </select>
     <select id="pcat"><option value="">כל הקטגוריות</option>${cats.map((c) => `<option value="${c.id}" ${filters.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="none" ${filters.cat === 'none' ? 'selected' : ''}>ללא קטגוריה</option></select>
-    <select id="papv"><option value="">כל מצבי האישור</option><option value="no-ple" ${filters.apv === 'no-ple' ? 'selected' : ''}>חסר אישור מליאה (1)</option><option value="no-sup" ${filters.apv === 'no-sup' ? 'selected' : ''}>חסר אישור ממונה (2)</option><option value="both" ${filters.apv === 'both' ? 'selected' : ''}>עברו את שני האישורים</option></select>
+    <select id="papv"><option value="">כל מצבי האישור</option><option value="no-ple" ${filters.apv === 'no-ple' ? 'selected' : ''}>חסר אישור מליאה (1)</option><option value="no-sup" ${filters.apv === 'no-sup' ? 'selected' : ''}>חסר אישור ממונה (2)</option><option value="both" ${filters.apv === 'both' ? 'selected' : ''}>עברו או לא נדרשים (שניהם)</option></select>
     <span class="muted">${list.length} פרויקטים</span>
   </div>
   ${groups.length ? groups.map((g) => `

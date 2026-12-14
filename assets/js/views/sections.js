@@ -1,6 +1,6 @@
 // מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
 import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
-import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO } from '../util.js';
+import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO, APPROVAL } from '../util.js';
 import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
 import { renderGantt, milestoneItems } from './gantt.js';
@@ -17,8 +17,7 @@ export function detailsSection(p) {
     <div class="fld"><label>סטטוס</label>${ii('projects', p, 'status', { options: mapOpts(PROJECT_STATUS), kind: 'enum', editable: ed })}</div>
     <div class="fld"><label>מצב (רמזור)</label>${ii('projects', p, 'health', { options: mapOpts(HEALTH), kind: 'enum', editable: ed, cls: 'health-sel h-' + p.health })}</div>
     <div class="fld full"><label>אישורים</label><div class="apv-edit">
-      <div class="apv-item ${p.plenary_approved ? 'on' : ''}"><i>1</i><label class="chk">${ii('projects', p, 'plenary_approved', { kind: 'bool', editable: ed })} אישור מליאה</label><span class="muted small">תאריך</span>${ii('projects', p, 'plenary_date', { kind: 'date', editable: ed })}</div>
-      <div class="apv-item ${p.supervisor_approved ? 'on' : ''}"><i>2</i><label class="chk">${ii('projects', p, 'supervisor_approved', { kind: 'bool', editable: ed })} אישור ממונה</label><span class="muted small">תאריך</span>${ii('projects', p, 'supervisor_date', { kind: 'date', editable: ed })}</div>
+      ${[['plenary', 1, 'אישור מליאה'], ['supervisor', 2, 'אישור ממונה']].map(([k, n, label]) => `<div class="apv-item st-${p[k + '_status'] || 'pending'}"><i>${n}</i><b>${label}</b>${ii('projects', p, k + '_status', { kind: 'enum', options: mapOpts(APPROVAL), editable: ed })}${p[k + '_status'] === 'approved' ? `<span class="muted small">תאריך</span>${ii('projects', p, k + '_date', { kind: 'date', editable: ed })}` : ''}</div>`).join('')}
     </div></div>
     <div class="fld full"><label>צוות הפרויקט (מלבד המנהל)</label><div class="team-chips">${teamOf(p).map((c) => `<span class="person-chip ${c.is_core ? 'core' : ''}" title="${esc(c.title || '')}">${esc(c.name)}${c.title ? `<small>${esc(c.title)}</small>` : ''}</span>`).join('') || '<span class="muted">לא הוגדר צוות</span>'}${ed ? `<button class="btn btn-sm" data-act="edit-team">${icon('users', 14)} עריכת צוות</button>` : ''}</div></div>
     <div class="fld full"><label>תיאור</label>${ii('projects', p, 'description', { kind: 'textarea', editable: ed, rows: 2 })}</div>

@@ -90,8 +90,13 @@ export function genPassword() {
   return s;
 }
 
-// אישורי מליאה (1) וממונה (2)
+// אישורי מליאה (1) וממונה (2): טרם / עבר / לא נדרש
+export const APPROVAL = { pending: 'טרם', approved: 'עבר', na: 'לא נדרש' };
 export function approvalBadges(p) {
-  const b = (on, n, label, date) => `<span class="apv ${on ? 'on' : ''}" title="${label}: ${on ? 'עבר' : 'טרם'}${on && date ? ` (${date.split('-').reverse().join('.')})` : ''}"><i>${n}</i>${on ? '✓' : '✗'} ${label}</span>`;
-  return `<span class="apv-wrap">${b(p.plenary_approved, 1, 'מליאה', p.plenary_date)}${b(p.supervisor_approved, 2, 'ממונה', p.supervisor_date)}</span>`;
+  const b = (st, n, label, date) => {
+    st = st || 'pending';
+    const mark = st === 'approved' ? '✓' : st === 'na' ? '–' : '✗';
+    return `<span class="apv st-${st}" title="${label}: ${APPROVAL[st]}${st === 'approved' && date ? ` (${date.split('-').reverse().join('.')})` : ''}"><i>${n}</i>${mark} ${label}${st === 'na' ? ' לא נדרש' : ''}</span>`;
+  };
+  return `<span class="apv-wrap">${b(p.plenary_status, 1, 'מליאה', p.plenary_date)}${b(p.supervisor_status, 2, 'ממונה', p.supervisor_date)}</span>`;
 }
