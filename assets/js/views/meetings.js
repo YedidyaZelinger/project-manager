@@ -4,6 +4,7 @@ import { esc, fmtDate, fmtTime, fmtMoney, PROJECT_STATUS, HEALTH, TASK_STATUS, i
 import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories, projectPeople, coreContacts } from '../model.js';
 import { icon, formModal, confirmBox, toast, toastErr, emptyState, downloadBlob } from '../ui.js';
 import { buildAgenda, buildProtocol, loadDocx } from '../docs.js';
+import { inviteParagraphs, SIGNATURE } from '../texts.js';
 
 const STATUS = { planned: 'מתוכננת', in_progress: 'מתקיימת עכשיו', closed: 'הסתיימה' };
 
@@ -27,7 +28,7 @@ export function meetingForm(m = null) {
     fields: [
       { name: 'subject', label: 'נושא', required: true, full: true, value: m?.subject || 'ישיבת סטטוס פרויקטים' },
       { name: 'meeting_date', label: 'מועד הדיון', type: 'date', required: true, value: m?.meeting_date || todayISO() },
-      { name: 'location', label: 'מקום', value: m?.location || '' },
+      { name: 'location', label: 'מקום', value: m?.location || '', placeholder: 'לדוגמה: חדר הישיבות במועצה', help: 'בהזמנה יופיע: "...ב" + המקום' },
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
       { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') + (c.is_core ? ' ★' : '') })), value: m?.participant_ids || coreContacts().map((c) => c.id), help: '★ = צוות קבוע. "סידור אוטומטי לפי צוותים" מסמן גם את אנשי הצוות של הפרויקטים' },
@@ -133,7 +134,7 @@ export function schedule(m) {
 
 function baseData(m) {
   return {
-    subject: m.subject, date: fmtDate(m.meeting_date), from: fmtTime(m.start_time), to: fmtTime(m.end_time), location: m.location || '',
+    subject: m.subject, isoDate: m.meeting_date, date: fmtDate(m.meeting_date), from: fmtTime(m.start_time), to: fmtTime(m.end_time), location: m.location || '',
     participants: m.participant_ids.map((cid) => get('contacts', cid)).filter(Boolean).map((c) => ({ name: c.name, title: c.title || '', email: c.email || '' })),
   };
 }
@@ -156,7 +157,8 @@ export function agendaText(m) {
   const lines = schedule(m).map((it) => (it.type === 'break'
     ? `   ☕ ${it.label || 'הפסקה'}${it.from ? ` (${it.from}–${it.to})` : ` (${it.minutes} דק׳)`}${it.note ? ` – ${it.note}` : ''}`
     : `${++i}. ${it.project.name}${it.from ? ` (${it.from}–${it.to})` : ''}${peopleNames(it.project) ? ` – משתתפים: ${peopleNames(it.project)}` : ''}`));
-  return `שלום רב,\n\nמצורף מצע לדיון:\n\nנושא: ${b.subject}\nמועד: ${b.date}${b.from ? `, ${b.from}–${b.to}` : ''}\n${b.location ? `מקום: ${b.location}\n` : ''}\nצוות קבוע: ${coreContacts().map((c) => c.name).join(', ')}\nמשתתפים: ${b.participants.map((p) => p.name).join(', ')}\n\nסדר היום (בכל נושא מצוינים המשתתפים הנוספים לצוות הקבוע):\n${lines.join('\n')}\n\nבברכה`;
+  const inv = inviteParagraphs(b).map((t) => t.replace('המפורטים בטבלה', 'המפורטים בסדר היום').replace('כמפורט בעמודת "משתתפים"', 'כמפורט ליד כל נושא'));
+  return `${inv[0]}\n\n${inv.slice(1).join('\n')}\n\nנושא: ${b.subject}\nצוות קבוע: ${coreContacts().map((c) => c.name).join(', ')}\n\nסדר היום (בכל נושא מצוינים המשתתפים הנוספים לצוות הקבוע):\n${lines.join('\n')}\n\n${SIGNATURE.join('\n')}`;
 }
 
 function mailAgenda(m) {

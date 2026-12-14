@@ -1,3 +1,4 @@
+import { inviteParagraphs, protocolIntroParagraphs, SIGNATURE } from './texts.js';
 // הפקת מסמכי וורד: מצע לדיון ופרוטוקול. פונקציות טהורות שמקבלות את ספריית docx ונתונים מוכנים.
 
 const FONT = 'Arial';
@@ -106,8 +107,8 @@ export function buildAgenda(d, data) {
   const children = [
     h1('מצע לדיון'),
     para(run(data.subject, { bold: true, size: 28 }), { center: true, after: 200 }),
-    label('מועד', `${data.date}${data.from ? `, ${data.from}${data.to ? '–' + data.to : ''}` : ''}`),
-    ...(data.location ? [label('מקום', data.location)] : []),
+    ...inviteParagraphs(data).map((t, k) => para(run(t, { size: 22 }), { after: k === 0 ? 120 : 80 })),
+    ...SIGNATURE.map((t, k) => para(run(t, { size: 22, bold: k > 0 }), { before: k === 0 ? 120 : 0, after: 0 })),
     para([run('איך לקרוא את הטבלה: ', { bold: true, size: 20 }), run(`עמודת "משתתפים" מציינת מי נדרש לכל חלק בישיבה. הצוות הקבוע${data.core?.length ? ` (${data.core.join(', ')})` : ''} משתתף בכל הנושאים, ובהדגשה מופיעים האנשים שמצטרפים לאותם נושאים בלבד. שורות ההפסקה המודגשות מסמנות החלפת משתתפים.`, { size: 20 })], { before: 120, after: 160 }),
     new d.Table({ visuallyRightToLeft: true, width: { size: 100, type: d.WidthType.PERCENTAGE }, rows: rowsOut }),
     spacer(),
@@ -124,9 +125,8 @@ export function buildProtocol(d, data) {
   const children = [
     h1('פרוטוקול ישיבת סטטוס פרויקטים'),
     para(run(data.subject, { bold: true, size: 28 }), { center: true, after: 240 }),
-    label('מועד', `${data.date}${data.from ? `, ${data.from}${data.to ? ' – ' + data.to : ''}` : ''}`),
+    ...protocolIntroParagraphs(data).map((t, k) => para(run(t, { size: 22, bold: k === 0 }), { after: 80 })),
     ...(data.location ? [label('מקום', data.location)] : []),
-    label('משתתפים', data.participants.map((p) => p.name).join(', ') || '—'),
     ...(data.generalNotes ? [h2('הערות כלליות'), ...lines(data.generalNotes)] : []),
     h2('הפרויקטים שנדונו'),
   ];
