@@ -1,10 +1,10 @@
 // רשימת הפרויקטים לפי קטגוריות
 import { rows, get, insert, canEditAll, canEditContacts } from '../api.js';
-import { esc, fmtMoneyShort, fmtDate, PROJECT_STATUS, HEALTH, todayISO } from '../util.js';
+import { esc, fmtMoneyShort, fmtDate, PROJECT_STATUS, HEALTH, todayISO, approvalBadges } from '../util.js';
 import { projectSummary, contactName, sortedCategories, sortedContacts, catsOf, hasCat } from '../model.js';
 import { icon, formModal, opts, mapOpts, emptyState, toast } from '../ui.js';
 
-const filters = { q: '', status: 'live', cat: '' };
+const filters = { q: '', status: 'live', cat: '', apv: '' };
 
 export function renderProjects(el) {
   const cats = sortedCategories();
@@ -12,6 +12,9 @@ export function renderProjects(el) {
   let list = rows('projects').filter((p) => {
     if (filters.status === 'live' && ['done', 'cancelled'].includes(p.status)) return false;
     if (filters.status && filters.status !== 'live' && filters.status !== 'all' && p.status !== filters.status) return false;
+    if (filters.apv === 'no-ple' && p.plenary_approved) return false;
+    if (filters.apv === 'no-sup' && p.supervisor_approved) return false;
+    if (filters.apv === 'both' && !(p.plenary_approved && p.supervisor_approved)) return false;
     if (filters.cat && (filters.cat === 'none' ? catsOf(p).length : !hasCat(p, filters.cat))) return false;
     if (q) {
       const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code).join(' ')
@@ -40,6 +43,7 @@ export function renderProjects(el) {
       ${Object.entries(PROJECT_STATUS).map(([k, v]) => `<option value="${k}" ${filters.status === k ? 'selected' : ''}>${v}</option>`).join('')}
     </select>
     <select id="pcat"><option value="">כל הקטגוריות</option>${cats.map((c) => `<option value="${c.id}" ${filters.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="none" ${filters.cat === 'none' ? 'selected' : ''}>ללא קטגוריה</option></select>
+    <select id="papv"><option value="">כל מצבי האישור</option><option value="no-ple" ${filters.apv === 'no-ple' ? 'selected' : ''}>חסר אישור מליאה (1)</option><option value="no-sup" ${filters.apv === 'no-sup' ? 'selected' : ''}>חסר אישור ממונה (2)</option><option value="both" ${filters.apv === 'both' ? 'selected' : ''}>עברו את שני האישורים</option></select>
     <span class="muted">${list.length} פרויקטים</span>
   </div>
   ${groups.length ? groups.map((g) => `
@@ -52,6 +56,7 @@ export function renderProjects(el) {
   qi.oninput = () => { filters.q = qi.value; const pos = qi.selectionStart; renderProjects(el); const n = el.querySelector('#pq'); n.focus(); n.setSelectionRange(pos, pos); };
   el.querySelector('#pstatus').onchange = (e) => { filters.status = e.target.value; renderProjects(el); };
   el.querySelector('#pcat').onchange = (e) => { filters.cat = e.target.value; renderProjects(el); };
+  el.querySelector('#papv').onchange = (e) => { filters.apv = e.target.value; renderProjects(el); };
   el.onclick = (e) => {
     const a = e.target.closest('[data-action]');
     if (a?.dataset.action === 'new') newProjectForm();
@@ -72,6 +77,7 @@ function card(p) {
       ${s.lateTasks + s.lateMilestones ? `<span class="late-txt" title="משימות ואבני דרך באיחור">${icon('alert', 14)} ${s.lateTasks + s.lateMilestones} באיחור</span>` : ''}
       ${s.expiring ? `<span class="warn-txt" title="הרשאות שפג או עומד לפוג תוקפן">${icon('alert', 14)} תוקף הרשאה</span>` : ''}
     </div>
+    <div class="pc-apv">${approvalBadges(p)}</div>
     <div class="pc-health"><span class="dot h-${p.health}"></span>${HEALTH[p.health]}${s.nextMs ? ` · הבא: ${esc(s.nextMs.name)} (${fmtDate(s.nextMs.due_date)})` : ''}</div>
   </a>`;
 }

@@ -16,6 +16,10 @@ export function detailsSection(p) {
     <div class="fld"><label>תאריך פתיחה</label>${ii('projects', p, 'open_date', { kind: 'date', editable: ed })}</div>
     <div class="fld"><label>סטטוס</label>${ii('projects', p, 'status', { options: mapOpts(PROJECT_STATUS), kind: 'enum', editable: ed })}</div>
     <div class="fld"><label>מצב (רמזור)</label>${ii('projects', p, 'health', { options: mapOpts(HEALTH), kind: 'enum', editable: ed, cls: 'health-sel h-' + p.health })}</div>
+    <div class="fld full"><label>אישורים</label><div class="apv-edit">
+      <div class="apv-item ${p.plenary_approved ? 'on' : ''}"><i>1</i><label class="chk">${ii('projects', p, 'plenary_approved', { kind: 'bool', editable: ed })} אישור מליאה</label><span class="muted small">תאריך</span>${ii('projects', p, 'plenary_date', { kind: 'date', editable: ed })}</div>
+      <div class="apv-item ${p.supervisor_approved ? 'on' : ''}"><i>2</i><label class="chk">${ii('projects', p, 'supervisor_approved', { kind: 'bool', editable: ed })} אישור ממונה</label><span class="muted small">תאריך</span>${ii('projects', p, 'supervisor_date', { kind: 'date', editable: ed })}</div>
+    </div></div>
     <div class="fld full"><label>צוות הפרויקט (מלבד המנהל)</label><div class="team-chips">${teamOf(p).map((c) => `<span class="person-chip ${c.is_core ? 'core' : ''}" title="${esc(c.title || '')}">${esc(c.name)}${c.title ? `<small>${esc(c.title)}</small>` : ''}</span>`).join('') || '<span class="muted">לא הוגדר צוות</span>'}${ed ? `<button class="btn btn-sm" data-act="edit-team">${icon('users', 14)} עריכת צוות</button>` : ''}</div></div>
     <div class="fld full"><label>תיאור</label>${ii('projects', p, 'description', { kind: 'textarea', editable: ed, rows: 2 })}</div>
     <div class="fld full"><label>הערות / סטטוס נוכחי</label>${ii('projects', p, 'notes', { kind: 'textarea', editable: ed, rows: 3, placeholder: 'מה המצב העדכני בפרויקט?' })}</div>

@@ -89,3 +89,9 @@ export function genPassword() {
   for (const v of arr) s += chars[v % chars.length];
   return s;
 }
+
+// אישורי מליאה (1) וממונה (2)
+export function approvalBadges(p) {
+  const b = (on, n, label, date) => `<span class="apv ${on ? 'on' : ''}" title="${label}: ${on ? 'עבר' : 'טרם'}${on && date ? ` (${date.split('-').reverse().join('.')})` : ''}"><i>${n}</i>${on ? '✓' : '✗'} ${label}</span>`;
+  return `<span class="apv-wrap">${b(p.plenary_approved, 1, 'מליאה', p.plenary_date)}${b(p.supervisor_approved, 2, 'ממונה', p.supervisor_date)}</span>`;
+}

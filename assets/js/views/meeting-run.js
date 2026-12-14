@@ -1,6 +1,6 @@
 // מצב ניהול ישיבה: סדר יום עם זמנים והפסקות, שני שקפים לכל פרויקט, שעון לכל נושא, דילוג, עריכה בזמן אמת
 import { rows, get, insert, update, remove, canEditAll, canEditProject } from '../api.js';
-import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue } from '../util.js';
+import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue, approvalBadges } from '../util.js';
 import { contactName, catNames, catsOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
 import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
@@ -308,7 +308,7 @@ function projBanner(s, n, i, canNotes, total, live) {
   const first = s.part === 1 ? i : i - 1;
   return `<div class="proj-banner" style="--c:${esc(color)}">
     <div class="pb-main">
-      <div class="pb-meta">${cat ? esc(cat) + ' · ' : ''}מנהל: ${esc(contactName(p.manager_contact_id) || '—')}${peopleNames(p) ? ` · משתתפים: ${esc(peopleNames(p))}` : ''} · ${HEALTH[p.health]} · התקדמות ${sum.progress == null ? '—' : sum.progress + '%'} · ${sum.openTasks} משימות פתוחות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''}</div>
+      <div class="pb-meta">${cat ? esc(cat) + ' · ' : ''}מנהל: ${esc(contactName(p.manager_contact_id) || '—')}${peopleNames(p) ? ` · משתתפים: ${esc(peopleNames(p))}` : ''} · ${HEALTH[p.health]} · התקדמות ${sum.progress == null ? '—' : sum.progress + '%'} · ${sum.openTasks} משימות פתוחות${s.it.from ? ` · ${s.it.from}–${s.it.to}` : ''} ${approvalBadges(p)}</div>
     </div>
     <div class="pb-side">
       <div class="pb-steps" role="tablist">
