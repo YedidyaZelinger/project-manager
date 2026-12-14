@@ -37,7 +37,11 @@ export function projectSummary(p) {
 }
 
 export const contactName = (id) => get('contacts', id)?.name || '';
-export const categoryOf = (p) => get('categories', p.category_id);
+// פרויקט יכול להשתייך לכמה קטגוריות
+export const catsOf = (p) => (p.category_ids || []).map((id) => get('categories', id)).filter(Boolean)
+  .sort((a, b) => (a.sort_order - b.sort_order) || String(a.name).localeCompare(String(b.name), 'he'));
+export const hasCat = (p, id) => (p.category_ids || []).includes(id);
+export const catNames = (p) => catsOf(p).map((c) => c.name).join(', ');
 export const sortedContacts = () => [...rows('contacts')].sort(byName);
 export const sortedCategories = () => [...rows('categories')].sort((a, b) => (a.sort_order - b.sort_order) || byName(a, b));
 export const sortedProjects = () => [...rows('projects')].sort(byName);

@@ -1,7 +1,7 @@
 // מצב ניהול ישיבה: שני שקפים לכל פרויקט, עריכה בזמן אמת
 import { rows, get, insert, update, canEditAll, canEditProject } from '../api.js';
 import { esc, fmtDate, fmtTime, HEALTH } from '../util.js';
-import { contactName, categoryOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
+import { contactName, catNames, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
 import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
 import { downloadProtocol } from './meetings.js';
@@ -41,14 +41,14 @@ export function renderMeetingRun(el, [id]) {
       <div class="card"><h2>הערות כלליות לישיבה</h2>${ii('meetings', m, 'general_notes', { kind: 'textarea', editable: canNotes, rows: 3, placeholder: 'הערות שאינן קשורות לפרויקט מסוים' })}</div>
     </div>`;
   } else if (s.kind === 'info') {
-    const p = s.p; const cat = categoryOf(p);
+    const p = s.p; const cat = catNames(p);
     body = `${projHeader(p, cat, 1)}
       <div class="slide-cols info">
         <div class="card"><h2>פרטי הפרויקט</h2>${detailsSection(p)}</div>
         <div class="card"><h2>הרשאות תקציביות</h2>${budgetSection(p, { compact: true })}</div>
       </div>`;
   } else if (s.kind === 'plan') {
-    const p = s.p; const cat = categoryOf(p);
+    const p = s.p; const cat = catNames(p);
     const n = rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === p.id);
     const ms = projMilestones(p.id);
     const ed = canEditProject(p);
@@ -126,7 +126,7 @@ function projHeader(p, cat, part) {
   const s = projectSummary(p);
   return `<div class="slide-head">
     <h1><span class="dot h-${p.health}"></span>${esc(p.name)} <span class="part">(${part}/2)</span></h1>
-    <span class="muted">${cat ? esc(cat.name) + ' · ' : ''}${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${HEALTH[p.health]} · התקדמות ${s.progress == null ? '—' : s.progress + '%'} · ${s.openTasks} משימות פתוחות</span>
+    <span class="muted">${cat ? esc(cat) + ' · ' : ''}${esc(contactName(p.manager_contact_id) || 'ללא מנהל')} · ${HEALTH[p.health]} · התקדמות ${s.progress == null ? '—' : s.progress + '%'} · ${s.openTasks} משימות פתוחות</span>
   </div>`;
 }
 

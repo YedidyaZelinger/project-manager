@@ -34,7 +34,7 @@ function categoriesTab() {
   ${cats.map((c) => `<tr><td>${ii('categories', c, 'name', { editable: ed })}</td>
     <td><input type="color" class="inl color-in" data-save="categories:${c.id}:color" data-kind="text" value="${esc(c.color)}" ${ed ? '' : 'disabled'}></td>
     <td>${ii('categories', c, 'sort_order', { kind: 'number', editable: ed, cls: 'num-sm' })}</td>
-    <td class="c">${rows('projects').filter((p) => p.category_id === c.id).length}</td>
+    <td class="c">${rows('projects').filter((p) => (p.category_ids || []).includes(c.id)).length}</td>
     ${ed ? `<td><button class="icon-btn" data-act="del-cat" data-id="${c.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}</tr>`).join('')}
   </tbody></table></div>` : '<p>אין עדיין קטגוריות.</p>'}
   ${ed ? `<button class="btn btn-primary btn-sm" data-act="add-cat">${icon('plus', 14)} קטגוריה חדשה</button>` : ''}`;
@@ -124,8 +124,11 @@ async function handle(e, tab, el) {
         ], onSubmit: async (v) => { await insert('categories', { ...v, sort_order: rows('categories').length }); toast('הקטגוריה נוספה'); } });
         break;
       case 'del-cat': {
-        const n = rows('projects').filter((p) => p.category_id === id).length;
-        if (await confirmBox(`למחוק את הקטגוריה "${get('categories', id).name}"?${n ? ` ${n} פרויקטים יעברו ל"ללא קטגוריה".` : ''}`)) await remove('categories', id);
+        const n = rows('projects').filter((p) => (p.category_ids || []).includes(id)).length;
+        if (await confirmBox(`למחוק את הקטגוריה "${get('categories', id).name}"?${n ? ` היא תוסר מ-${n} פרויקטים.` : ''}`)) {
+          await remove('categories', id);
+          for (const p of rows('projects')) if ((p.category_ids || []).includes(id)) p.category_ids = p.category_ids.filter((x) => x !== id);
+        }
         break;
       }
       case 'add-contact':

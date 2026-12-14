@@ -1,7 +1,7 @@
 // רשימת הפרויקטים לפי קטגוריות
 import { rows, get, insert, canEditAll, canEditContacts } from '../api.js';
 import { esc, fmtMoneyShort, fmtDate, PROJECT_STATUS, HEALTH, todayISO } from '../util.js';
-import { projectSummary, contactName, sortedCategories, sortedContacts } from '../model.js';
+import { projectSummary, contactName, sortedCategories, sortedContacts, catsOf, hasCat } from '../model.js';
 import { icon, formModal, opts, mapOpts, emptyState, toast } from '../ui.js';
 
 const filters = { q: '', status: 'live', cat: '' };
@@ -12,9 +12,10 @@ export function renderProjects(el) {
   let list = rows('projects').filter((p) => {
     if (filters.status === 'live' && ['done', 'cancelled'].includes(p.status)) return false;
     if (filters.status && filters.status !== 'live' && filters.status !== 'all' && p.status !== filters.status) return false;
-    if (filters.cat && (filters.cat === 'none' ? p.category_id && get('categories', p.category_id) : p.category_id !== filters.cat)) return false;
+    if (filters.cat && (filters.cat === 'none' ? catsOf(p).length : !hasCat(p, filters.cat))) return false;
     if (q) {
-      const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code).join(' ');
+      const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code).join(' ')
+        + ' ' + rows('authorizations').filter((a) => a.project_id === p.id).map((a) => `${a.merkava_number || ''} ${a.source}`).join(' ');
       const hay = `${p.name} ${p.description || ''} ${contactName(p.manager_contact_id)} ${codes}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
@@ -22,8 +23,8 @@ export function renderProjects(el) {
   });
   list.sort((a, b) => a.name.localeCompare(b.name, 'he'));
 
-  const groups = [...cats.map((c) => ({ cat: c, items: list.filter((p) => p.category_id === c.id) })),
-    { cat: null, items: list.filter((p) => !p.category_id || !get('categories', p.category_id)) }].filter((g) => g.items.length);
+  const groups = [...cats.map((c) => ({ cat: c, items: list.filter((p) => hasCat(p, c.id)) })),
+    { cat: null, items: list.filter((p) => !catsOf(p).length) }].filter((g) => g.items.length);
 
   el.innerHTML = `
   <div class="page-head"><h1>פרויקטים</h1>
@@ -32,7 +33,7 @@ export function renderProjects(el) {
     </div>
   </div>
   <div class="filters">
-    <label class="search">${icon('search', 16)}<input type="search" id="pq" placeholder="חיפוש לפי שם, מנהל או מספר תב״ר" value="${esc(filters.q)}"></label>
+    <label class="search">${icon('search', 16)}<input type="search" id="pq" placeholder="חיפוש לפי שם, מנהל, תב״ר, מרכב״ה או משרד" value="${esc(filters.q)}"></label>
     <select id="pstatus">
       <option value="live" ${filters.status === 'live' ? 'selected' : ''}>פרויקטים פעילים</option>
       <option value="all" ${filters.status === 'all' ? 'selected' : ''}>כל הפרויקטים</option>
@@ -62,6 +63,7 @@ function card(p) {
   const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code);
   return `<a class="proj-card h-border-${p.health}" href="#/project/${p.id}">
     <div class="pc-top"><b>${esc(p.name)}</b><span class="pill ${p.status === 'active' ? 'st-blue' : 'st-gray'}">${PROJECT_STATUS[p.status]}</span></div>
+    ${catsOf(p).length > 1 ? `<div class="pc-cats">${catsOf(p).map((c) => `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>`).join('')}</div>` : ''}
     <div class="pc-meta">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')}${codes.length ? ` · תב״ר ${esc(codes.join(', '))}` : ''}</div>
     <div class="pc-prog"><div class="mini-prog"><i style="width:${s.progress || 0}%"></i></div><span>${s.progress == null ? 'אין אבני דרך' : s.progress + '%'}</span></div>
     <div class="pc-stats">
@@ -80,7 +82,7 @@ export function newProjectForm(defaults = {}) {
     wide: true,
     fields: [
       { name: 'name', label: 'שם הפרויקט', required: true, full: true },
-      { name: 'category_id', label: 'קטגוריה', type: 'select', options: opts(sortedCategories()), value: defaults.category_id },
+      { name: 'category_ids', label: 'קטגוריות (אפשר לבחור כמה)', type: 'multiselect', options: opts(sortedCategories()), value: defaults.category_ids || [] },
       { name: 'status', label: 'סטטוס', type: 'select', options: mapOpts(PROJECT_STATUS), value: 'active', allowEmpty: false },
       { name: 'manager_contact_id', label: 'מנהל הפרויקט', type: 'select', options: opts(sortedContacts()) },
       ...(canEditContacts() ? [{ name: 'new_manager', label: 'או: שם מנהל חדש', placeholder: 'יתווסף לאנשי הקשר', help: 'אם המנהל לא ברשימה' }] : []),
@@ -93,7 +95,7 @@ export function newProjectForm(defaults = {}) {
       let manager = v.manager_contact_id;
       if (v.new_manager) manager = (await insert('contacts', { name: v.new_manager })).id;
       const p = await insert('projects', {
-        name: v.name, category_id: v.category_id, status: v.status, manager_contact_id: manager,
+        name: v.name, category_ids: v.category_ids, status: v.status, manager_contact_id: manager,
         open_date: v.open_date, description: v.description || null,
       });
       if (v.budget_code) await insert('budget_codes', { project_id: p.id, code: v.budget_code });

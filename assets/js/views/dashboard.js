@@ -1,7 +1,7 @@
 // דשבורד: תמונת מצב כללית
 import { rows, get } from '../api.js';
 import { esc, fmtMoney, fmtMoneyShort, fmtDate, pct, authExpiry, isTaskOverdue, isMilestoneOverdue, HEALTH, PROJECT_STATUS, daysFromToday } from '../util.js';
-import { budgetTotals, projectSummary, contactName, sortedCategories, openTasksByResponsible } from '../model.js';
+import { budgetTotals, projectSummary, contactName, sortedCategories, openTasksByResponsible, catsOf, hasCat } from '../model.js';
 import { icon, emptyState } from '../ui.js';
 
 export function renderDashboard(el) {
@@ -22,8 +22,8 @@ export function renderDashboard(el) {
   }
 
   const cats = sortedCategories();
-  const catRows = [...cats.map((c) => ({ name: c.name, color: c.color, n: live.filter((p) => p.category_id === c.id).length })),
-    { name: 'ללא קטגוריה', color: '#94a3b8', n: live.filter((p) => !p.category_id || !get('categories', p.category_id)).length }].filter((r) => r.n);
+  const catRows = [...cats.map((c) => ({ name: c.name, color: c.color, n: live.filter((p) => hasCat(p, c.id)).length })),
+    { name: 'ללא קטגוריה', color: '#94a3b8', n: live.filter((p) => !catsOf(p).length).length }].filter((r) => r.n);
   const maxCat = Math.max(1, ...catRows.map((r) => r.n));
 
   const byResp = openTasksByResponsible().slice(0, 8);
@@ -85,9 +85,9 @@ export function renderDashboard(el) {
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>פרויקט</th><th>קטגוריה</th><th>מנהל</th><th>סטטוס</th><th>התקדמות</th><th>מאושר</th><th>התקבל</th><th>משימות פתוחות</th><th>אבן הדרך הבאה</th></tr></thead><tbody>
     ${live.sort((a, b) => ({ red: 0, yellow: 1, green: 2 }[a.health] - { red: 0, yellow: 1, green: 2 }[b.health]) || a.name.localeCompare(b.name, 'he')).map((p) => {
       const s = projectSummary(p);
-      const c = get('categories', p.category_id);
+      const pc = catsOf(p);
       return `<tr><td><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span><a href="#/project/${p.id}">${esc(p.name)}</a></td>
-        <td>${c ? `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>` : '—'}</td>
+        <td>${pc.length ? pc.map((c) => `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>`).join(' ') : '—'}</td>
         <td>${esc(contactName(p.manager_contact_id) || '—')}</td><td>${PROJECT_STATUS[p.status]}</td>
         <td>${s.progress == null ? '—' : `<div class="mini-prog"><i style="width:${s.progress}%"></i></div> ${s.progress}%`}</td>
         <td>${fmtMoneyShort(s.budget.approved)}</td><td>${fmtMoneyShort(s.budget.received)}</td>

@@ -1,7 +1,7 @@
 // מסך פרויקט בודד
 import { rows, get, remove, canEditAll, canEditProject } from '../api.js';
 import { esc, fmtDate, HEALTH } from '../util.js';
-import { projectSummary, categoryOf } from '../model.js';
+import { projectSummary, catNames } from '../model.js';
 import { icon, confirmBox, toast, toastErr, emptyState } from '../ui.js';
 import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
 
@@ -18,7 +18,7 @@ export function renderProject(el, [id, tab = 'details']) {
   const p = get('projects', id);
   if (!p) { el.innerHTML = emptyState('הפרויקט לא נמצא או נמחק.', '<a class="btn" href="#/projects">חזרה לרשימה</a>'); return; }
   const s = projectSummary(p);
-  const cat = categoryOf(p);
+  const cat = catNames(p);
   const ed = canEditProject(p);
   let content = '';
   if (tab === 'details') content = detailsSection(p);
@@ -28,7 +28,7 @@ export function renderProject(el, [id, tab = 'details']) {
   else if (tab === 'history') content = historySection(p);
 
   el.innerHTML = `
-  <div class="crumbs"><a href="#/projects">פרויקטים</a> / ${cat ? esc(cat.name) : 'ללא קטגוריה'}</div>
+  <div class="crumbs"><a href="#/projects">פרויקטים</a> / ${cat ? esc(cat) : 'ללא קטגוריה'}</div>
   <div class="page-head proj-head">
     <h1><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
     <div class="head-actions">

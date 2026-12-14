@@ -1,7 +1,7 @@
 // מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
 import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
 import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO } from '../util.js';
-import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts } from '../model.js';
+import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
 import { renderGantt, milestoneItems } from './gantt.js';
 
@@ -11,7 +11,7 @@ export function detailsSection(p) {
   const codes = projCodes(p.id);
   return `<div class="details-grid">
     <div class="fld"><label>שם הפרויקט</label>${ii('projects', p, 'name', { editable: ed })}</div>
-    <div class="fld"><label>קטגוריה</label>${ii('projects', p, 'category_id', { options: opts(sortedCategories()), kind: 'select', editable: ed, emptyLabel: 'ללא קטגוריה' })}</div>
+    <div class="fld"><label>קטגוריות</label><div class="cat-chips">${catsOf(p).map((c) => `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>`).join('') || '<span class="muted">ללא קטגוריה</span>'}${ed ? `<button class="icon-btn sm" data-act="edit-cats" title="עריכת קטגוריות">${icon('edit', 14)}</button>` : ''}</div></div>
     <div class="fld"><label>מנהל הפרויקט</label>${ii('projects', p, 'manager_contact_id', { options: opts(sortedContacts()), kind: 'select', editable: ed, emptyLabel: 'ללא מנהל' })}</div>
     <div class="fld"><label>תאריך פתיחה</label>${ii('projects', p, 'open_date', { kind: 'date', editable: ed })}</div>
     <div class="fld"><label>סטטוס</label>${ii('projects', p, 'status', { options: mapOpts(PROJECT_STATUS), kind: 'enum', editable: ed })}</div>
@@ -41,12 +41,12 @@ export function budgetSection(p, { compact = false } = {}) {
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
   if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
-    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
+    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td>`}
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
@@ -113,6 +113,7 @@ export async function handleSectionAction(e, p) {
   const id = b.dataset.id;
   try {
     switch (b.dataset.act) {
+      case 'edit-cats': catsForm(p); return true;
       case 'add-code': await insert('budget_codes', { project_id: p.id, code: '' }); return true;
       case 'del-code': if (await confirmBox('למחוק את מספר התב״ר?')) await remove('budget_codes', id); return true;
       case 'add-auth': authForm(p); return true;
@@ -140,12 +141,22 @@ async function moveMilestone(p, id) {
   }
 }
 
+function catsForm(p) {
+  formModal({
+    title: 'קטגוריות הפרויקט',
+    fields: [{ name: 'category_ids', label: 'אפשר לבחור יותר מקטגוריה אחת', type: 'multiselect', options: opts(sortedCategories()), value: p.category_ids || [] }],
+    onSubmit: async (v) => { await update('projects', p.id, { category_ids: v.category_ids }); toast('הקטגוריות עודכנו'); },
+  });
+}
+
 function authForm(p) {
   formModal({
     title: 'הרשאה תקציבית חדשה', wide: true,
     fields: [
       { name: 'source', label: 'מקור ההרשאה (משרד ממשלתי / גורם מממן)', required: true, full: true },
       { name: 'description', label: 'תיאור', full: true },
+      { name: 'merkava_number', label: 'מס׳ במרכב״ה / פורטל ספקים', dir: 'ltr' },
+      { name: 'regulation_number', label: 'מס׳ תקנה', dir: 'ltr' },
       { name: 'amount', label: 'סכום ההרשאה (₪)', type: 'number', required: true },
       { name: 'expiry_date', label: 'תאריך תוקף', type: 'date' },
       { name: 'is_approved', label: 'ההרשאה אושרה', type: 'checkbox' },
