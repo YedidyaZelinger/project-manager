@@ -10,7 +10,7 @@ const NOT_APPROVED = ['ממתין לדיון בוועדה', 'הוגשה טיוט
 const HORIZONS = [['expired', 'פג תוקף'], ['30', '30 יום'], ['90', '90 יום'], ['180', 'חצי שנה'], ['365', 'שנה']];
 const MS_DAY = 86400000;
 
-const st = { tab: 'exp', horizon: '90', min: 'all', year: 'all', q: '', pendSt: 'all', onlyBal: true, limit: 50, pending: null };
+const st = { focus: null, tab: 'exp', horizon: '90', min: 'all', year: 'all', q: '', pendSt: 'all', onlyBal: true, limit: 50, pending: null };
 
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 export const daysLeft = (iso) => (iso ? Math.round((new Date(iso + 'T00:00:00') - today()) / MS_DAY) : null);
@@ -32,7 +32,8 @@ function filtered() {
     && (!q || [r.req_no, r.purpose, r.ministry, r.call_no].some((x) => String(x || '').includes(q))));
 }
 
-export function renderMerkava(el) {
+export function renderMerkava(el, args = []) {
+  if (args[0]) { st.q = decodeURIComponent(args[0]); st.tab = 'all'; st.focus = st.q; history.replaceState(null, '', '#/merkava'); }
   const all = rows('merkava_requests');
   const last = [...rows('nhs_imports')].filter((x) => x.kind === 'merkava').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const list = filtered();
@@ -72,7 +73,7 @@ export function renderMerkava(el) {
 function projCell(r) {
   const a = authForReq(r.req_no);
   const p = a && rows('projects').find((x) => x.id === a.project_id);
-  if (p) return `<a href="#/project/${p.id}/budget" class="mk-proj" title="${esc(p.name)}">${esc(p.name)}</a>`;
+  if (p) return `<a href="#/project/${p.id}/budget" class="mk-proj" title="${esc(p.name)}">${icon('projects', 12)} ${esc(p.name)}</a>${canEditAll() ? `<button class="icon-btn mk-unlink" data-unlink="${a.id}" title="ביטול הקישור">${icon('close', 12)}</button>` : ''}`;
   return canEditAll() ? `<button class="btn btn-xs" data-link="${esc(r.req_no)}">${icon('plus', 12)} קישור</button>` : '';
 }
 const statusPill = (s) => `<span class="pill ${ACTIVE.includes(s) ? 'st-green' : REJECT.includes(s) ? 'st-red' : NOT_APPROVED.includes(s) ? 'st-amber' : 'st-gray'}">${esc(s || '—')}</span>`;
@@ -119,7 +120,7 @@ function noExpTab(noExp) {
 function allTab(list) {
   const sel = [...list].sort((a, b) => String(b.year).localeCompare(String(a.year)) || Number(b.req_no) - Number(a.req_no));
   return `<div class="tbl-wrap"><table class="tbl mk-tbl"><thead><tr><th>מס' בקשה</th><th>מטרה</th><th>שנה</th><th>סטטוס</th><th>מבוקש</th><th>אושר</th><th>שולם</th><th>תוקף</th><th>פרויקט</th></tr></thead><tbody>
-    ${sel.slice(0, st.limit).map((r) => `<tr class="${r.in_last_import === false ? 'muted' : ''}"><td class="ltr-cell">${esc(r.req_no)}</td><td>${purpose(r)}</td><td>${esc(r.year || '')}</td><td>${statusPill(r.status)}</td><td class="num">${fmtMoney(r.requested)}</td><td class="num">${fmtMoney(r.approved)}</td><td class="num">${fmtMoney(r.paid)}</td><td class="nowrap">${fmtDate(r.expiry)}</td><td>${projCell(r)}</td></tr>`).join('')}
+    ${sel.slice(0, st.limit).map((r) => `<tr class="${r.in_last_import === false ? 'muted' : ''} ${st.focus === r.req_no ? 'mk-focus' : ''}"><td class="ltr-cell">${esc(r.req_no)}</td><td>${purpose(r)}</td><td>${esc(r.year || '')}</td><td>${statusPill(r.status)}</td><td class="num">${fmtMoney(r.requested)}</td><td class="num">${fmtMoney(r.approved)}</td><td class="num">${fmtMoney(r.paid)}</td><td class="nowrap">${fmtDate(r.expiry)}</td><td>${projCell(r)}</td></tr>`).join('')}
     </tbody></table></div>${more(sel.length)}`;
 }
 
@@ -135,6 +136,7 @@ function wire(el) {
   el.querySelector('#mkMin')?.addEventListener('change', (e) => { st.min = e.target.value; rerender(); });
   el.querySelector('#mkYear')?.addEventListener('change', (e) => { st.year = e.target.value; rerender(); });
   el.querySelectorAll('[data-link]').forEach((b) => { b.onclick = () => linkModal(b.dataset.link, rerender); });
+  el.querySelectorAll('[data-unlink]').forEach((b) => { b.onclick = async () => { try { await backend.update('authorizations', b.dataset.unlink, { merkava_number: null }); await loadAll(); toast('הקישור בוטל'); rerender(); } catch (err) { toastErr(err); } }; });
   const f = el.querySelector('#mkFile'); if (f) f.onchange = () => f.files[0] && readFile(el, f.files[0]);
   el.querySelector('[data-act=mk-cancel]')?.addEventListener('click', () => { st.pending = null; rerender(); });
   el.querySelector('[data-act=mk-save]')?.addEventListener('click', (e) => save(el, e.currentTarget));
@@ -251,4 +253,43 @@ async function save(el, btn) {
     toast(`נשמר: ${r.result?.upserted ?? p.rows.length} בקשות, ${r.result?.auths_updated ?? 0} הרשאות בפרויקטים עודכנו`);
     renderMerkava(el);
   } catch (err) { toastErr(err); btn.disabled = false; btn.textContent = 'שמירת העדכון'; }
+}
+
+// ===== מצד הפרויקט: בחירת בקשה במרכב"ה וקישורה להרשאה (קיימת או חדשה) =====
+export function pickRequestModal(project, auth, done) {
+  const linked = new Set(rows('authorizations').map((a) => normReq(a.merkava_number)).filter(Boolean));
+  const words = new Set(`${project.name} ${auth?.description || ''}`.split(/[\s,\-–()"]+/).filter((w) => w.length >= 3));
+  const score = (r) => String(r.purpose || '').split(/[\s,\-–()"]+/).filter((w) => words.has(w)).length + (auth && Math.abs(Number(r.approved) - Number(auth.amount)) < 1 ? 3 : 0);
+  const all = rows('merkava_requests');
+  const m = modal({
+    title: auth ? 'קישור ההרשאה לבקשה במרכב"ה' : `קישור בקשה במרכב"ה לפרויקט`,
+    wide: true,
+    body: `<p class="muted small">${esc(project.name)}${auth ? ` · ${esc(auth.source || '')} · ${fmtMoney(auth.amount)}` : ''}</p>
+      <input type="search" id="pkQ" placeholder="חיפוש לפי מספר בקשה, מטרה, משרד או קול קורא" autofocus>
+      <div id="pkList" class="pk-list"></div>
+      ${auth ? '' : `<label>הרשאה בפרויקט<select id="pkA"><option value="new">+ הרשאה חדשה מהבקשה</option>${rows('authorizations').filter((a) => a.project_id === project.id && !a.merkava_number).map((a) => `<option value="${a.id}">${esc(a.source || '')} · ${fmtMoney(a.amount)}${a.description ? ' · ' + esc(a.description) : ''}</option>`).join('')}</select></label>`}
+      <p class="muted small">אחרי הקישור, כל העלאה של פלט מרכב"ה תעדכן את ההרשאה: סכום מאושר, שולם, תוקף ומצב אישור.</p>`,
+  });
+  const Q = m.el.querySelector('#pkQ'), L = m.el.querySelector('#pkList');
+  const draw = () => {
+    const q = Q.value.trim();
+    let list = all.filter((r) => !linked.has(r.req_no) || normReq(auth?.merkava_number) === r.req_no);
+    if (q) list = list.filter((r) => [r.req_no, r.purpose, r.ministry, r.call_no].some((x) => String(x || '').includes(q)));
+    else list = list.map((r) => [r, score(r)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([r]) => r);
+    L.innerHTML = list.slice(0, 40).map((r) => `<button class="pk-item" data-req="${esc(r.req_no)}"><b class="ltr-cell">${esc(r.req_no)}</b> ${esc(r.purpose || '')}
+        <span class="muted small">${esc(r.ministry || '')} · ${esc(r.status || '')} · אושר ${fmtMoney(r.approved)}${r.expiry ? ' · תוקף ' + fmtDate(r.expiry) : ''}</span></button>`).join('')
+      || `<p class="muted">${q ? 'לא נמצאו בקשות' : 'אין הצעות אוטומטיות – אפשר לחפש לפי מספר בקשה או מילה מהמטרה'}</p>`;
+    L.querySelectorAll('[data-req]').forEach((b) => { b.onclick = () => choose(b.dataset.req); });
+  };
+  const choose = async (reqNo) => {
+    const r = all.find((x) => x.req_no === reqNo);
+    const vals = syncValues(r);
+    try {
+      const target = auth ? auth.id : m.el.querySelector('#pkA').value;
+      if (target === 'new') await backend.insert('authorizations', { project_id: project.id, source: r.ministry || 'לא צוין', description: r.purpose, merkava_number: r.req_no, amount_reported: 0, ...vals });
+      else await backend.update('authorizations', target, { merkava_number: r.req_no, ...vals });
+      await loadAll(); m.close(); toast(`בקשה ${r.req_no} קושרה`); done && done();
+    } catch (err) { toastErr(err); }
+  };
+  Q.oninput = draw; draw();
 }

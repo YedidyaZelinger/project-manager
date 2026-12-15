@@ -662,3 +662,11 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .mk-prow span { font-size: 12px; color: #64748b; }
 .pill.st-gray { background: #f1f5f9; color: #475569; }
 .mk-badge { font-size: 12px; }
+
+.mk-pick { margin-top: 4px; }
+.mk-unlink { padding: 2px; vertical-align: middle; opacity: .6; } .mk-unlink:hover { opacity: 1; color: #b91c1c; }
+tr.mk-focus td { background: #fef9c3 !important; }
+.pk-list { display: grid; gap: 6px; max-height: 46vh; overflow: auto; margin: 10px 0; }
+.pk-item { text-align: right; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer; display: grid; gap: 2px; }
+.pk-item:hover { border-color: #2563eb; background: #eff6ff; }
+#pkQ { width: 100%; }

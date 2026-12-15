@@ -1,5 +1,5 @@
 // נקודת הכניסה: התחברות, מבנה המסך וניתוב
-import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin, canMeet, startPresence, updatePresence, get } from './api.js';
+import { backend, store, loadAll, startRealtime, stopRealtime, isAdmin, canMeet, canViewMerkava, startPresence, updatePresence, get } from './api.js';
 import { esc, ROLE_LABELS } from './util.js';
 import { APP_NAME } from './config.js';
 import { icon, toast, toastErr, wireInlineSave } from './ui.js';
@@ -182,7 +182,7 @@ const NAV = [
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
-const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()));
+const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()) && (n.key !== 'merkava' || canViewMerkava()));
 function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
@@ -244,6 +244,7 @@ function route() {
   const parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
   let [name, ...args] = parts;
   if ((name === 'meetings' || name === 'meeting') && !canMeet()) { name = 'dashboard'; args = []; }
+  if (name === 'merkava' && !canViewMerkava()) { name = 'dashboard'; args = []; }
   const isRun = name === 'meeting' && args[1] === 'run';
   if (!isRun) leaveRun();
   const navKey = { project: 'projects', meeting: 'meetings' }[name] || name;

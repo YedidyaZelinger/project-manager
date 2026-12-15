@@ -1,6 +1,6 @@
 // מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
-import { requestFor, daysLeft, ACTIVE } from './merkava.js';
-import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
+import { requestFor, daysLeft, ACTIVE, pickRequestModal } from './merkava.js';
+import { rows, get, insert, update, remove, canEditProject, canEditContacts, canViewMerkava } from '../api.js';
 import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO, APPROVAL } from '../util.js';
 import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
@@ -44,14 +44,14 @@ export function budgetSection(p, { compact = false } = {}) {
       <div><span>התקבל</span><b>${fmtMoney(t.received)}</b><small>${pct(t.received, t.approved)}%</small></div>
     </div>
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
-  if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+  if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${ed && canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
     <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}${mkBadge(a)}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}${mkBadge(a)}${ed && canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה ממרכב״ה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
@@ -61,16 +61,17 @@ export function budgetSection(p, { compact = false } = {}) {
         ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
       </tr>`;
     }).join('')}</tbody></table></div>
-    ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+    ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${ed && canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
 }
 
 // מצב הבקשה במרכב"ה, כשההרשאה מקושרת למספר בקשה
 function mkBadge(a) {
+  if (!canViewMerkava()) return '';
   const r = requestFor(a.merkava_number);
-  if (!r) return '';
+  if (!r) return a.merkava_number ? '' : '';
   const d = daysLeft(r.expiry);
   const warn = d !== null && d <= 90 && Number(r.approved) > Number(r.paid);
-  return `<div class="mk-badge"><a href="#/merkava" class="pill ${ACTIVE.includes(r.status) ? 'st-green' : 'st-amber'}" title="מצב במרכב״ה">${esc(r.status || '')}</a>${r.expiry ? ` <span class="days ${d < 0 ? 'd-bad' : warn ? 'd-warn' : ''}">תוקף ${fmtDate(r.expiry)}</span>` : ''}</div>`;
+  return `<div class="mk-badge"><a href="#/merkava/${encodeURIComponent(r.req_no)}" title="פתיחה במסך מיצוי תקציבים" class="pill ${ACTIVE.includes(r.status) ? 'st-green' : 'st-amber'}" title="מצב במרכב״ה">${esc(r.status || '')}</a>${r.expiry ? ` <span class="days ${d < 0 ? 'd-bad' : warn ? 'd-warn' : ''}">תוקף ${fmtDate(r.expiry)}</span>` : ''}</div>`;
 }
 
 // ===== ביצוע לפי הנהלת חשבונות (לפי תב"ר) =====
@@ -165,6 +166,8 @@ export async function handleSectionAction(e, p) {
       case 'add-code': await insert('budget_codes', { project_id: p.id, code: '' }); return true;
       case 'del-code': if (await confirmBox('למחוק את מספר התב״ר?')) await remove('budget_codes', id); return true;
       case 'add-auth': authForm(p); return true;
+      case 'mk-pick': pickRequestModal(p, get('authorizations', id)); return true;
+      case 'mk-pick-new': pickRequestModal(p, null); return true;
       case 'del-auth': if (await confirmBox('למחוק את ההרשאה התקציבית?')) await remove('authorizations', id); return true;
       case 'add-ms': msForm(p); return true;
       case 'del-ms': if (await confirmBox('למחוק את אבן הדרך? המשימות שלה יישארו ללא אבן דרך.')) await remove('milestones', id); return true;

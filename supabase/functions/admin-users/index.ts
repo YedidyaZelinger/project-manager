@@ -229,6 +229,7 @@ Deno.serve(async (req: Request) => {
       if (body.role !== undefined) { if (!ROLES.includes(body.role)) throw new Error("תפקיד לא תקין"); patch.role = body.role; }
       if (body.active !== undefined) patch.active = !!body.active;
       if (body.can_import_nhs !== undefined) patch.can_import_nhs = !!body.can_import_nhs;
+      if (body.can_view_merkava !== undefined) patch.can_view_merkava = !!body.can_view_merkava;
       if (body.id === u.user.id && (patch.role && patch.role !== "admin" || patch.active === false))
         throw new Error("לא ניתן להסיר את הרשאות הניהול מעצמך");
       const { error } = await admin.from("profiles").update(patch).eq("id", body.id);
