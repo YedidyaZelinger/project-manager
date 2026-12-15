@@ -1,7 +1,7 @@
 // שכבת הנתונים: התחברות, טעינה, שמירה ועדכונים בזמן אמת
 import { SUPABASE_URL, SUPABASE_KEY, USER_EMAIL_DOMAIN } from './config.js';
 
-export const TABLES = ['profiles', 'contacts', 'categories', 'projects', 'budget_codes', 'authorizations', 'milestones', 'tasks', 'meetings', 'meeting_notes'];
+export const TABLES = ['profiles', 'contacts', 'categories', 'projects', 'budget_codes', 'authorizations', 'milestones', 'tasks', 'meetings', 'meeting_notes', 'nhs_imports'];
 
 function supabaseBackend() {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {

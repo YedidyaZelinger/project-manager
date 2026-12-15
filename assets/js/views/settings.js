@@ -93,11 +93,12 @@ function usersTab() {
   const pending = all.filter((u) => u.pending);
   const users = all.filter((u) => !u.pending);
   return `${joinBox(pending)}<div class="roles-help">${Object.entries(ROLE_LABELS).map(([k, v]) => `<div><b>${v}</b><span>${ROLE_HELP[k]}</span></div>`).join('')}</div>
-  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th>פעיל</th><th>נראה לאחרונה</th><th></th></tr></thead><tbody>
+  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th title="הרשאה להעלות דוח הנהלת חשבונות">ייבוא הנה״ח</th><th>פעיל</th><th>נראה לאחרונה</th><th></th></tr></thead><tbody>
   ${users.map((u) => `<tr class="${u.active ? '' : 'row-done'}">
     <td>${esc(u.full_name)}${u.id === store.userId ? ' <span class="muted">(אתה)</span>' : ''}</td>
     <td class="ltr-cell">${esc(u.username)}</td><td class="ltr-cell">${esc(u.email || '')}</td>
     <td><select class="inl" data-uact="role" data-id="${u.id}" ${u.id === store.userId ? 'disabled' : ''}>${Object.entries(ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+    <td class="c"><input type="checkbox" data-uact="nhs" data-id="${u.id}" ${u.can_import_nhs || u.role === 'admin' ? 'checked' : ''} ${u.role === 'admin' ? 'disabled title="למנהל מערכת יש הרשאה תמיד"' : ''}></td>
     <td class="c"><input type="checkbox" data-uact="active" data-id="${u.id}" ${u.active ? 'checked' : ''} ${u.id === store.userId ? 'disabled' : ''}></td>
     <td class="nowrap small">${lastSeen(u)}</td>
     <td class="nowrap"><button class="btn btn-sm" data-act="edit-user" data-id="${u.id}">${icon('edit', 14)} פרטים</button>
@@ -241,7 +242,7 @@ async function handle(e, tab, el) {
 document.addEventListener('change', async (e) => {
   const el = e.target.closest('[data-uact]');
   if (!el) return;
-  const patch = el.dataset.uact === 'role' ? { role: el.value } : { active: el.checked };
+  const patch = el.dataset.uact === 'role' ? { role: el.value } : el.dataset.uact === 'nhs' ? { can_import_nhs: el.checked } : { active: el.checked };
   try { await backend.fn('update', { id: el.dataset.id, ...patch }); await loadAll(); toast('ההרשאה עודכנה'); } catch (err) { toastErr(err); await loadAll(); }
 });
 

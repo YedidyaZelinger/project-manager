@@ -599,3 +599,31 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .pill.st-dark { background: #e2e8f0; color: #334155; }
 .pill.st-amber { background: #fef3c7; color: #92400e; }
 .code-row .pill { align-self: center; white-space: nowrap; }
+
+/* ===== ייבוא הנה"ח ===== */
+.nhs-upload .drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px; border: 2px dashed #93c5fd; border-radius: 14px; background: #eff6ff; cursor: pointer; margin: 12px 0; }
+.nhs-upload .drop.over { background: #dbeafe; border-color: #2563eb; }
+.fld-inline { display: inline-flex; align-items: center; gap: 8px; }
+.fld-inline input { width: auto; }
+.nhs-review { display: grid; gap: 14px; }
+.nhs-head { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+.nhs-stats { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.nhs-stats span { background: #f1f5f9; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.nhs-stats span.warn { background: #fef3c7; color: #92400e; }
+.nhs-review h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 6px; }
+.nhs-q { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.nhs-q-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nhs-q-opts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 4px; }
+.nhs-q-opts label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.nhs-q-body { display: grid; gap: 8px; margin-top: 6px; }
+.nhs-q-body select, .nhs-q-body .inl { width: 100%; max-width: 640px; }
+.cat-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-pick .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.cat-pick .chip.on { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+.cat-pick .chip input { display: none; }
+.nhs-row { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+.nhs-review details { margin-top: 8px; }
+.nhs-review summary { cursor: pointer; font-weight: 600; }
+.nhs-review .num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.nhs-actions { position: sticky; bottom: 0; background: linear-gradient(transparent, #f5f7fb 30%); padding: 16px 0; text-align: center; }
+.nhs-done ul { line-height: 1.9; }

@@ -10,6 +10,7 @@ import { renderTasks } from './views/tasks.js';
 import { renderMeetings, renderMeeting } from './views/meetings.js';
 import { renderMeetingRun, leaveRun } from './views/meeting-run.js';
 import { renderSettings, changePasswordModal } from './views/settings.js';
+import { renderNhsImport, canImportNhs } from './views/nhs-import.js';
 
 const app = document.getElementById('app');
 
@@ -175,10 +176,11 @@ const NAV = [
   { href: '#/projects', key: 'projects', label: 'פרויקטים', icon: 'projects' },
   { href: '#/tasks', key: 'tasks', label: 'משימות', icon: 'tasks' },
   { href: '#/meetings', key: 'meetings', label: 'ישיבות', icon: 'meeting' },
+  { href: '#/nhs', key: 'nhs', label: 'ייבוא הנה״ח', icon: 'money' },
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
-const navItems = () => NAV.filter((n) => n.key !== 'meetings' || canMeet());
+const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()));
 function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
@@ -246,7 +248,7 @@ function route() {
   document.querySelectorAll('.nav a, .bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.key === navKey));
   const map = {
     dashboard: renderDashboard, projects: renderProjects, project: renderProject, tasks: renderTasks,
-    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings,
+    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, nhs: renderNhsImport,
   };
   const fn = map[name] || renderDashboard;
   updatePresence(whereText(location.hash));
