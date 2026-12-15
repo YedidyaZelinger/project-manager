@@ -1,4 +1,5 @@
 // מקטעי פרויקט לשימוש חוזר: במסך הפרויקט ובמצב ישיבה
+import { requestFor, daysLeft, ACTIVE } from './merkava.js';
 import { rows, get, insert, update, remove, canEditProject, canEditContacts } from '../api.js';
 import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO, APPROVAL } from '../util.js';
 import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
@@ -50,7 +51,7 @@ export function budgetSection(p, { compact = false } = {}) {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}${mkBadge(a)}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
@@ -61,6 +62,15 @@ export function budgetSection(p, { compact = false } = {}) {
       </tr>`;
     }).join('')}</tbody></table></div>
     ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+}
+
+// מצב הבקשה במרכב"ה, כשההרשאה מקושרת למספר בקשה
+function mkBadge(a) {
+  const r = requestFor(a.merkava_number);
+  if (!r) return '';
+  const d = daysLeft(r.expiry);
+  const warn = d !== null && d <= 90 && Number(r.approved) > Number(r.paid);
+  return `<div class="mk-badge"><a href="#/merkava" class="pill ${ACTIVE.includes(r.status) ? 'st-green' : 'st-amber'}" title="מצב במרכב״ה">${esc(r.status || '')}</a>${r.expiry ? ` <span class="days ${d < 0 ? 'd-bad' : warn ? 'd-warn' : ''}">תוקף ${fmtDate(r.expiry)}</span>` : ''}</div>`;
 }
 
 // ===== ביצוע לפי הנהלת חשבונות (לפי תב"ר) =====

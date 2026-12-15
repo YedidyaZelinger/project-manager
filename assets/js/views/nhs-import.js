@@ -154,7 +154,7 @@ let state = null; // { fileName, reportDate, A, decisions }
 
 export function renderNhsImport(el) {
   if (!canImportNhs()) { el.innerHTML = '<div class="empty">אין לך הרשאה לייבא דוחות הנהלת חשבונות. אפשר לבקש הרשאה ממנהל המערכת.</div>'; return; }
-  const last = [...rows('nhs_imports')].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const last = [...rows('nhs_imports')].filter((x) => (x.kind || 'nhs') === 'nhs').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   el.innerHTML = `<div class="page-head"><h1>ייבוא דוח הנהלת חשבונות</h1></div>
     ${!state ? uploadBox(last) : reviewHtml()}`;
   wire(el);

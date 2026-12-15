@@ -93,7 +93,7 @@ function usersTab() {
   const pending = all.filter((u) => u.pending);
   const users = all.filter((u) => !u.pending);
   return `${joinBox(pending)}<div class="roles-help">${Object.entries(ROLE_LABELS).map(([k, v]) => `<div><b>${v}</b><span>${ROLE_HELP[k]}</span></div>`).join('')}</div>
-  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th title="הרשאה להעלות דוח הנהלת חשבונות">ייבוא הנה״ח</th><th>פעיל</th><th>נראה לאחרונה</th><th></th></tr></thead><tbody>
+  <div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם מלא</th><th>שם משתמש</th><th>מייל</th><th>הרשאה</th><th title="הרשאה להעלות דוח הנהלת חשבונות ופלט מרכב״ה">ייבוא דוחות</th><th>פעיל</th><th>נראה לאחרונה</th><th></th></tr></thead><tbody>
   ${users.map((u) => `<tr class="${u.active ? '' : 'row-done'}">
     <td>${esc(u.full_name)}${u.id === store.userId ? ' <span class="muted">(אתה)</span>' : ''}</td>
     <td class="ltr-cell">${esc(u.username)}</td><td class="ltr-cell">${esc(u.email || '')}</td>

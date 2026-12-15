@@ -161,6 +161,49 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, result: res });
     }
 
+    // ===== עדכון בקשות מרכב"ה (מיצוי תקציבים) =====
+    if (action === "merkava_apply") {
+      if (me.role !== "admin" && !me.can_import_nhs) return json({ error: "אין לך הרשאה לעדכן נתוני מרכב\"ה" }, 403);
+      const list = Array.isArray(body.rows) ? body.rows : [];
+      if (!list.length) throw new Error("לא התקבלו בקשות");
+      const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const now = new Date().toISOString();
+      const recs = list.map((r: Record<string, unknown>) => ({
+        req_no: clean(r.req_no, 40), ministry: clean(r.ministry, 200), support_type: clean(r.support_type, 200), purpose: clean(r.purpose, 1000),
+        year: clean(r.year, 10), status: clean(r.status, 120), last_date: d(r.last_date), requested: num(r.requested) ?? 0, approved: num(r.approved) ?? 0,
+        paid: num(r.paid) ?? 0, submitted: clean(r.submitted, 60), expiry: d(r.expiry), call_no: clean(r.call_no, 60), in_last_import: true, updated_at: now,
+      })).filter((r: { req_no: string }) => r.req_no);
+      for (let i = 0; i < recs.length; i += 500) {
+        const { error } = await admin.from("merkava_requests").upsert(recs.slice(i, i + 500), { onConflict: "req_no" });
+        if (error) throw new Error("שמירת בקשות: " + error.message);
+      }
+      const inFile = new Set(recs.map((r: { req_no: string }) => r.req_no));
+      const { data: allReq } = await admin.from("merkava_requests").select("id,req_no").limit(20000);
+      const gone = (allReq || []).filter((r) => !inFile.has(r.req_no)).map((r) => r.id);
+      for (let i = 0; i < gone.length; i += 500) await admin.from("merkava_requests").update({ in_last_import: false }).in("id", gone.slice(i, i + 500));
+      // הרשאות בפרויקטים שמקושרות לבקשות
+      const ACTIVE = ["התחיבות מאושרת", "בבדיקת חשבות", "הועבר לאישור התחיבות", "שונתה בוועדה"];
+      const byReq = new Map(recs.map((r: { req_no: string }) => [r.req_no, r]));
+      const { data: auths } = await admin.from("authorizations").select("id,merkava_number,amount,amount_received,expiry_date,is_approved").not("merkava_number", "is", null);
+      let authsUpdated = 0;
+      for (const a of auths || []) {
+        const k = String(a.merkava_number || "").trim().replace(/^0+(?=\d)/, "");
+        // deno-lint-ignore no-explicit-any
+        const r: any = byReq.get(k);
+        if (!r) continue;
+        const patch: Record<string, unknown> = { amount_received: r.paid, is_approved: ACTIVE.includes(r.status) };
+        if (r.approved > 0) patch.amount = r.approved; else if (r.requested > 0 && !(Number(a.amount) > 0)) patch.amount = r.requested;
+        if (r.expiry) patch.expiry_date = r.expiry;
+        const same = Number(a.amount_received) === r.paid && a.is_approved === patch.is_approved && (patch.amount === undefined || Number(a.amount) === patch.amount) && (!r.expiry || a.expiry_date === r.expiry);
+        if (same) continue;
+        const { error } = await admin.from("authorizations").update(patch).eq("id", a.id);
+        if (!error) authsUpdated++;
+      }
+      const result = { upserted: recs.length, not_in_file: gone.length, auths_updated: authsUpdated };
+      await admin.from("nhs_imports").insert({ kind: "merkava", user_id: u.user.id, file_name: clean(body.file_name, 200), report_date: now.slice(0, 10), summary: result });
+      return json({ ok: true, result });
+    }
+
     if (me.role !== "admin") return json({ error: "פעולה זו מותרת למנהל מערכת בלבד" }, 403);
 
     if (action === "create") {

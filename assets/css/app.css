@@ -627,3 +627,38 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .nhs-review .num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
 .nhs-actions { position: sticky; bottom: 0; background: linear-gradient(transparent, #f5f7fb 30%); padding: 16px 0; text-align: center; }
 .nhs-done ul { line-height: 1.9; }
+
+/* ===== מיצוי תקציבים (מרכב"ה) ===== */
+.page-head label.btn { cursor: pointer; }
+.mk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.mk-kpis .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; }
+.mk-kpis .kpi span { font-size: 13px; color: #64748b; }
+.mk-kpis .kpi b { font-size: 24px; direction: ltr; text-align: right; }
+.mk-kpis .kpi small { color: #64748b; }
+.mk-kpis .kpi.warn { border-color: #fcd34d; background: #fffbeb; }
+.mk-kpis .kpi.bad { border-color: #fca5a5; background: #fef2f2; }
+.mk-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.mk-filters input[type=search] { flex: 1; min-width: 220px; }
+.tab-cnt { font-style: normal; font-size: 12px; background: #f1f5f9; border-radius: 999px; padding: 0 7px; margin-inline-start: 4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 10px; }
+.seg button { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button.on { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+.seg .muted { margin-inline-start: 8px; }
+.mk-exp-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.mk-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 100px; margin: 6px 0 12px; }
+.mk-months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.mk-months i { width: 70%; background: #f59e0b; border-radius: 4px 4px 0 0; min-height: 2px; }
+.mk-months span { font-size: 11px; color: #64748b; white-space: nowrap; }
+.mk-tbl td.num { direction: ltr; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-pur { max-width: 420px; }
+.mk-proj { display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.days { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; white-space: nowrap; }
+.days.d-bad { background: #fee2e2; color: #991b1b; } .days.d-warn { background: #ffedd5; color: #9a3412; } .days.d-soon { background: #fef9c3; color: #854d0e; }
+.btn-xs { padding: 2px 8px; font-size: 12px; }
+.mk-pending { border: 2px dashed #2563eb; background: #eff6ff; margin-bottom: 14px; }
+.mk-prow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+.mk-prow div { background: #fff; border-radius: 8px; padding: 8px 10px; }
+.mk-prow b { display: block; font-size: 20px; }
+.mk-prow span { font-size: 12px; color: #64748b; }
+.pill.st-gray { background: #f1f5f9; color: #475569; }
+.mk-badge { font-size: 12px; }
