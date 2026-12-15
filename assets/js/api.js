@@ -31,6 +31,16 @@ function supabaseBackend() {
     async insert(table, row) { return check(await sb.from(table).insert(row).select().single()); },
     async update(table, id, patch) { return check(await sb.from(table).update(patch).eq('id', id).select().single()); },
     async remove(table, id) { check(await sb.from(table).delete().eq('id', id)); },
+    async auditLog(sinceISO) {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = check(await sb.from('audit_log').select('*').gte('changed_at', sinceISO).order('id', { ascending: false }).range(from, from + 999));
+        out.push(...rows);
+        if (rows.length < 1000 || out.length >= 20000) break;
+      }
+      return out;
+    },
+    async rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw new Error(translateError(error.message)); return data; },
     async fn(action, payload = {}) {
       const { data: s } = await sb.auth.getSession();
       const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
@@ -164,8 +174,8 @@ export const role = () => (store.me?.active ? store.me.role : null);
 export const isAdmin = () => role() === 'admin';
 export const canViewMerkava = () => isAdmin() || !!store.me?.can_view_merkava;
 export const canManageProjects = () => isAdmin() || !!store.me?.can_manage_projects;
-export const canEditAll = () => ['admin', 'editor', 'meetings'].includes(role());
-export const canMeet = () => ['admin', 'meetings'].includes(role());
+export const canEditAll = () => ['admin', 'editor'].includes(role());
+export const canMeet = () => isAdmin() || (role() === 'editor' && !!store.me?.can_meet);
 export const canEditContacts = () => ['admin', 'editor', 'meetings', 'pm'].includes(role());
 export function canEditProject(p) {
   if (!p) return false;

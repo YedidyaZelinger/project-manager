@@ -14,6 +14,7 @@ import { renderNhsImport, canImportNhs } from './views/nhs-import.js';
 import { renderMerkava } from './views/merkava.js';
 import { renderMy } from './views/my.js';
 import { renderHelp, paintNewsDot } from './views/help.js';
+import { renderAudit } from './views/audit.js';
 
 const app = document.getElementById('app');
 
@@ -184,12 +185,13 @@ const NAV = [
   { href: '#/meetings', key: 'meetings', label: 'ישיבות', icon: 'meeting' },
   { href: '#/merkava', key: 'merkava', label: 'מיצוי תקציבים', icon: 'money' },
   { href: '#/nhs', key: 'nhs', label: 'ייבוא הנה״ח', icon: 'download' },
+  { href: '#/audit', key: 'audit', label: 'יומן פעולות', icon: 'reset' },
   { href: '#/help', key: 'help', label: 'מדריכים ועדכונים', icon: 'book' },
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
 const MOBILE_MAIN = ['my', 'dashboard', 'projects', 'tasks'];
-const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()) && (n.key !== 'merkava' || canViewMerkava()));
+const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()) && (n.key !== 'merkava' || canViewMerkava()) && (n.key !== 'audit' || isAdmin()));
 function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
@@ -215,7 +217,7 @@ function renderShell() {
 }
 
 // ===== מי מחובר עכשיו =====
-const WHERE = { my: 'בדף האישי', merkava: 'במיצוי תקציבים', nhs: 'בייבוא הנה״ח', dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות', help: 'במדריכים' };
+const WHERE = { my: 'בדף האישי', merkava: 'במיצוי תקציבים', nhs: 'בייבוא הנה״ח', dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות', help: 'במדריכים', audit: 'ביומן הפעולות' };
 function whereText(hash) {
   const [name, id, sub] = (hash.replace(/^#\/?/, '') || 'my').split('/');
   if (name === 'project') return `בפרויקט: ${get('projects', id)?.name || ''}`;
@@ -257,6 +259,7 @@ function route() {
   let [name, ...args] = parts;
   if ((name === 'meetings' || name === 'meeting') && !canMeet()) { name = 'dashboard'; args = []; }
   if (name === 'merkava' && !canViewMerkava()) { name = 'dashboard'; args = []; }
+  if (name === 'audit' && !isAdmin()) { name = 'dashboard'; args = []; }
   const isRun = name === 'meeting' && args[1] === 'run';
   if (!isRun) leaveRun();
   const navKey = { project: 'projects', meeting: 'meetings' }[name] || name;
@@ -264,7 +267,7 @@ function route() {
   document.getElementById('moreBtn')?.classList.toggle('on', !MOBILE_MAIN.includes(navKey));
   const map = {
     dashboard: renderDashboard, projects: renderProjects, project: renderProject, tasks: renderTasks,
-    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava, help: renderHelp,
+    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava, help: renderHelp, audit: renderAudit,
   };
   const fn = map[name] || renderMy;
   updatePresence(whereText(location.hash));

@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
-const ROLES = ["admin", "editor", "meetings", "pm", "viewer"];
+const ROLES = ["admin", "editor", "pm", "viewer"];
 const clean = (v: unknown, max = 120) => String(v ?? "").trim().slice(0, max);
 const NHS_KEYS = ["nhs_name", "nhs_status", "income_budget", "income_actual", "expense_budget", "expense_actual", "reserved", "balance", "income_lines", "nhs_synced_at"];
 const NHS_STATUSES = ["surplus", "deficit", "zero", "closed", "missing"];
@@ -231,6 +231,7 @@ Deno.serve(async (req: Request) => {
       if (body.can_import_nhs !== undefined) patch.can_import_nhs = !!body.can_import_nhs;
       if (body.can_view_merkava !== undefined) patch.can_view_merkava = !!body.can_view_merkava;
       if (body.can_manage_projects !== undefined) patch.can_manage_projects = !!body.can_manage_projects;
+      if (body.can_meet !== undefined) patch.can_meet = !!body.can_meet;
       if (body.id === u.user.id && (patch.role && patch.role !== "admin" || patch.active === false))
         throw new Error("לא ניתן להסיר את הרשאות הניהול מעצמך");
       const { error } = await admin.from("profiles").update(patch).eq("id", body.id);
