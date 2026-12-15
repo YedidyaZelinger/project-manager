@@ -12,6 +12,7 @@ import { renderMeetingRun, leaveRun } from './views/meeting-run.js';
 import { renderSettings, changePasswordModal } from './views/settings.js';
 import { renderNhsImport, canImportNhs } from './views/nhs-import.js';
 import { renderMerkava } from './views/merkava.js';
+import { renderMy } from './views/my.js';
 
 const app = document.getElementById('app');
 
@@ -37,7 +38,7 @@ async function showLogin(note = '') {
   f.onsubmit = async (e) => {
     e.preventDefault();
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'מתחבר…';
-    try { store.userId = await backend.signIn(f.u.value.trim(), f.p.value); await enter(); }
+    try { store.userId = await backend.signIn(f.u.value.trim(), f.p.value); history.replaceState(null, '', '#/my'); await enter(); }
     catch (err) { toastErr(err); btn.disabled = false; btn.textContent = 'כניסה'; }
   };
 }
@@ -115,6 +116,8 @@ async function enter() {
   if (isAdmin() && !store.data.contacts.some((c) => c.user_id === store.userId)) {
     try { const { insert } = await import('./api.js'); await insert('contacts', { name: store.me.full_name, user_id: store.userId, email: store.me.email }); } catch { /* לא קריטי */ }
   }
+  // כל כניסה למערכת נפתחת בדף האישי (קישור ישיר למסך אחר נשמר)
+  if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', '#/my');
   renderShell();
   paintPendBadge();
   startRealtime();
@@ -173,6 +176,7 @@ async function logout(note) {
 
 // ===== מבנה המסך =====
 const NAV = [
+  { href: '#/my', key: 'my', label: 'הדף שלי', icon: 'check' },
   { href: '#/dashboard', key: 'dashboard', label: 'דשבורד', icon: 'dashboard' },
   { href: '#/projects', key: 'projects', label: 'פרויקטים', icon: 'projects' },
   { href: '#/tasks', key: 'tasks', label: 'משימות', icon: 'tasks' },
@@ -194,7 +198,7 @@ function renderShell() {
     </aside>
     <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><span class="topbar-actions"><button class="online-mini" id="onlineBtn2" title="מי מחובר עכשיו"><span class="online-dot"></span><b id="onlineCount2">1</b></button><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></span></header>
     <main id="view" class="view"></main>
-    <nav class="bottom-nav">${navItems().map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
+    <nav class="bottom-nav">${navItems().filter((n) => ['my', 'dashboard', 'projects', 'tasks', 'meetings', 'settings'].includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
   </div>`;
   document.getElementById('logout').onclick = logout;
   document.getElementById('logout2').onclick = logout;
@@ -203,9 +207,9 @@ function renderShell() {
 }
 
 // ===== מי מחובר עכשיו =====
-const WHERE = { dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות' };
+const WHERE = { my: 'בדף האישי', merkava: 'במיצוי תקציבים', nhs: 'בייבוא הנה״ח', dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות' };
 function whereText(hash) {
-  const [name, id, sub] = (hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  const [name, id, sub] = (hash.replace(/^#\/?/, '') || 'my').split('/');
   if (name === 'project') return `בפרויקט: ${get('projects', id)?.name || ''}`;
   if (name === 'meeting') return `${sub === 'run' ? 'מנהל/צופה בישיבה' : 'בישיבה'}: ${get('meetings', id)?.subject || ''}`;
   return WHERE[name] || '';
@@ -241,7 +245,7 @@ let current = null;
 function route() {
   const view = document.getElementById('view');
   if (!view) return;
-  const parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  const parts = (location.hash.replace(/^#\/?/, '') || 'my').split('/');
   let [name, ...args] = parts;
   if ((name === 'meetings' || name === 'meeting') && !canMeet()) { name = 'dashboard'; args = []; }
   if (name === 'merkava' && !canViewMerkava()) { name = 'dashboard'; args = []; }
@@ -251,9 +255,9 @@ function route() {
   document.querySelectorAll('.nav a, .bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.key === navKey));
   const map = {
     dashboard: renderDashboard, projects: renderProjects, project: renderProject, tasks: renderTasks,
-    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, nhs: renderNhsImport, merkava: renderMerkava,
+    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava,
   };
-  const fn = map[name] || renderDashboard;
+  const fn = map[name] || renderMy;
   updatePresence(whereText(location.hash));
   const key = location.hash;
   if (current !== key) { window.scrollTo(0, 0); current = key; }
