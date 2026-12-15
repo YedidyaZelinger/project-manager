@@ -3,6 +3,7 @@ import { rows, get, store, canEditProject, update, isAdmin, canMeet } from '../a
 import { esc, fmtDate, todayISO, TASK_STATUS, HEALTH, isTaskOverdue, daysFromToday } from '../util.js';
 import { icon, inlineInput as ii, mapOpts, toast, toastErr } from '../ui.js';
 import { taskForm } from './sections.js';
+import { helpCards } from './help.js';
 
 const myContactIds = () => rows('contacts').filter((c) => c.user_id === store.userId).map((c) => c.id);
 // משימה שלי – מותר לי לעדכן אותה גם בלי הרשאת עריכה לפרויקט
@@ -21,7 +22,7 @@ export function renderMy(el) {
     el.innerHTML = `<div class="my-head"><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="muted">יום ${HE_DAYS[now.getDay()]}, ${fmtDate(todayISO())}</div></div>
       <div class="card"><p>${icon('alert', 16)} המשתמש שלך עדיין לא מקושר לאיש קשר ברשימת אנשי הקשר, ולכן אין משימות שמשויכות אליך.</p>
       <p class="muted">${isAdmin() ? 'אפשר לקשר בהגדרות ← אנשי קשר ואחראים: בעריכת איש הקשר בוחרים את המשתמש.' : 'מנהל המערכת יכול לקשר אותך בהגדרות ← אנשי קשר ואחראים.'}</p>
-      <a class="btn" href="#/dashboard">לדשבורד</a></div>`;
+      <a class="btn" href="#/dashboard">לדשבורד</a></div><div class="my-help-row">${helpCards()}</div>`;
     return;
   }
 
@@ -69,6 +70,7 @@ export function renderMy(el) {
         </section>
         ${meetings.length ? `<section class="card"><h2>ישיבות קרובות</h2><ul class="my-projects">${meetings.map((m) => `<li><a href="#/meeting/${m.id}">${esc(m.subject)}</a><span class="muted small">${fmtDate(m.meeting_date)}${m.start_time ? ' · ' + String(m.start_time).slice(0, 5) : ''}</span></li>`).join('')}</ul></section>` : ''}
         <a class="btn btn-block" href="#/tasks">${icon('tasks', 16)} כל המשימות בארגון</a>
+        ${helpCards()}
       </aside>
     </div>
   </div>`;

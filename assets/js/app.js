@@ -13,6 +13,7 @@ import { renderSettings, changePasswordModal } from './views/settings.js';
 import { renderNhsImport, canImportNhs } from './views/nhs-import.js';
 import { renderMerkava } from './views/merkava.js';
 import { renderMy } from './views/my.js';
+import { renderHelp, paintNewsDot } from './views/help.js';
 
 const app = document.getElementById('app');
 
@@ -183,6 +184,7 @@ const NAV = [
   { href: '#/meetings', key: 'meetings', label: 'ישיבות', icon: 'meeting' },
   { href: '#/merkava', key: 'merkava', label: 'מיצוי תקציבים', icon: 'money' },
   { href: '#/nhs', key: 'nhs', label: 'ייבוא הנה״ח', icon: 'download' },
+  { href: '#/help', key: 'help', label: 'מדריכים ועדכונים', icon: 'book' },
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
@@ -192,7 +194,7 @@ function renderShell() {
   app.innerHTML = `<div class="shell">
     <aside class="side">
       <div class="brand">${icon('projects', 22)}<span>${esc(APP_NAME)}</span></div>
-      <nav class="nav">${navItems().map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span>${n.key === 'settings' ? '<i class="nav-badge" id="pendBadge" hidden></i>' : ''}</a>`).join('')}</nav>
+      <nav class="nav">${navItems().map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span>${n.key === 'settings' ? '<i class="nav-badge" id="pendBadge" hidden></i>' : ''}${n.key === 'help' ? '<i class="news-dot" hidden></i>' : ''}</a>`).join('')}</nav>
       <button class="online-box" id="onlineBtn" title="מי מחובר עכשיו"><span class="online-dot"></span><span>מחוברים עכשיו: <b id="onlineCount">1</b></span></button>
       <div class="me"><div><b>${esc(store.me.full_name)}</b><span>${ROLE_LABELS[store.me.role]}</span></div>
         <button class="icon-btn" id="logout" title="יציאה">${icon('logout')}</button></div>
@@ -200,8 +202,8 @@ function renderShell() {
     <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><span class="topbar-actions"><button class="online-mini" id="onlineBtn2" title="מי מחובר עכשיו"><span class="online-dot"></span><b id="onlineCount2">1</b></button><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></span></header>
     <main id="view" class="view"></main>
     <nav class="bottom-nav">${navItems().filter((n) => MOBILE_MAIN.includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}
-      ${navItems().some((n) => !MOBILE_MAIN.includes(n.key)) ? `<a href="javascript:void 0" id="moreBtn" data-key="more">${icon('menu', 20)}<span>עוד</span></a>` : ''}</nav>
-    <div class="more-sheet" id="moreSheet" hidden><div class="more-box">${navItems().filter((n) => !MOBILE_MAIN.includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</div></div>
+      ${navItems().some((n) => !MOBILE_MAIN.includes(n.key)) ? `<a href="javascript:void 0" id="moreBtn" data-key="more">${icon('menu', 20)}<span>עוד</span><i class="news-dot" hidden></i></a>` : ''}</nav>
+    <div class="more-sheet" id="moreSheet" hidden><div class="more-box">${navItems().filter((n) => !MOBILE_MAIN.includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span>${n.key === 'help' ? '<i class="news-dot" hidden></i>' : ''}</a>`).join('')}</div></div>
   </div>`;
   document.getElementById('logout').onclick = logout;
   document.getElementById('logout2').onclick = logout;
@@ -213,7 +215,7 @@ function renderShell() {
 }
 
 // ===== מי מחובר עכשיו =====
-const WHERE = { my: 'בדף האישי', merkava: 'במיצוי תקציבים', nhs: 'בייבוא הנה״ח', dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות' };
+const WHERE = { my: 'בדף האישי', merkava: 'במיצוי תקציבים', nhs: 'בייבוא הנה״ח', dashboard: 'בדשבורד', projects: 'ברשימת הפרויקטים', tasks: 'במשימות', meetings: 'בישיבות', settings: 'בהגדרות', help: 'במדריכים' };
 function whereText(hash) {
   const [name, id, sub] = (hash.replace(/^#\/?/, '') || 'my').split('/');
   if (name === 'project') return `בפרויקט: ${get('projects', id)?.name || ''}`;
@@ -262,13 +264,13 @@ function route() {
   document.getElementById('moreBtn')?.classList.toggle('on', !MOBILE_MAIN.includes(navKey));
   const map = {
     dashboard: renderDashboard, projects: renderProjects, project: renderProject, tasks: renderTasks,
-    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava,
+    meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava, help: renderHelp,
   };
   const fn = map[name] || renderMy;
   updatePresence(whereText(location.hash));
   const key = location.hash;
   if (current !== key) { window.scrollTo(0, 0); current = key; }
-  try { fn(view, args); } catch (err) { console.error(err); view.innerHTML = `<div class="empty">שגיאה בהצגת המסך: ${esc(err.message)}</div>`; }
+  try { fn(view, args); paintNewsDot(); } catch (err) { console.error(err); view.innerHTML = `<div class="empty">שגיאה בהצגת המסך: ${esc(err.message)}</div>`; }
 }
 
 // רענון אוטומטי כשהנתונים משתנים (גם משינויים של משתמשים אחרים)
