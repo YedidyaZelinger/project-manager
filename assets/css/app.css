@@ -782,3 +782,11 @@ tr.mk-focus td { background: #fef9c3 !important; }
 .my-ctl select, .my-ctl .st-sel { width: 110px !important; }
 .my-ctl input[type=date] { width: 140px !important; }
 @media (max-width: 760px) { .my-ctl { flex-wrap: wrap; } }
+
+/* תפריט "עוד" בטלפון */
+.more-sheet { position: fixed; inset: 0; z-index: 30; background: rgba(15,23,42,.35); display: flex; align-items: flex-end; }
+.more-sheet[hidden] { display: none; }
+.more-box { background: #fff; width: 100%; border-radius: 18px 18px 0 0; padding: 12px 12px calc(76px + env(safe-area-inset-bottom)); display: grid; gap: 4px; box-shadow: 0 -10px 30px rgba(0,0,0,.15); }
+.more-box a { display: flex; gap: 12px; align-items: center; padding: 14px 12px; border-radius: 12px; color: #0f172a; font-size: 17px; font-weight: 500; text-decoration: none; }
+.more-box a.on, .more-box a:active { background: #eff6ff; color: #1d4ed8; }
+@media (min-width: 761px) { .more-sheet { display: none !important; } }

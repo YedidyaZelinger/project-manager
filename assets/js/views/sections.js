@@ -44,14 +44,14 @@ export function budgetSection(p, { compact = false } = {}) {
       <div><span>התקבל</span><b>${fmtMoney(t.received)}</b><small>${pct(t.received, t.approved)}%</small></div>
     </div>
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
-  if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${ed && canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
+  if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
     <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed, cls: 'ltr code-in' })}${mkBadge(a)}${ed && canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה ממרכב״ה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in' })}${mkBadge(a)}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה ממרכב״ה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
@@ -61,7 +61,7 @@ export function budgetSection(p, { compact = false } = {}) {
         ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
       </tr>`;
     }).join('')}</tbody></table></div>
-    ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${ed && canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
+    ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
 }
 
 // מצב הבקשה במרכב"ה, כשההרשאה מקושרת למספר בקשה

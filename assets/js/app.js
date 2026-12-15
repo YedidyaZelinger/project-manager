@@ -186,6 +186,7 @@ const NAV = [
   { href: '#/settings', key: 'settings', label: 'הגדרות', icon: 'settings' },
 ];
 
+const MOBILE_MAIN = ['my', 'dashboard', 'projects', 'tasks'];
 const navItems = () => NAV.filter((n) => (n.key !== 'meetings' || canMeet()) && (n.key !== 'nhs' || canImportNhs()) && (n.key !== 'merkava' || canViewMerkava()));
 function renderShell() {
   app.innerHTML = `<div class="shell">
@@ -198,10 +199,15 @@ function renderShell() {
     </aside>
     <header class="topbar"><div class="brand">${icon('projects', 20)}<span>${esc(APP_NAME)}</span></div><span class="topbar-actions"><button class="online-mini" id="onlineBtn2" title="מי מחובר עכשיו"><span class="online-dot"></span><b id="onlineCount2">1</b></button><button class="icon-btn" id="logout2" title="יציאה">${icon('logout')}</button></span></header>
     <main id="view" class="view"></main>
-    <nav class="bottom-nav">${navItems().filter((n) => ['my', 'dashboard', 'projects', 'tasks', 'meetings', 'settings'].includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</nav>
+    <nav class="bottom-nav">${navItems().filter((n) => MOBILE_MAIN.includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}
+      ${navItems().some((n) => !MOBILE_MAIN.includes(n.key)) ? `<a href="javascript:void 0" id="moreBtn" data-key="more">${icon('menu', 20)}<span>עוד</span></a>` : ''}</nav>
+    <div class="more-sheet" id="moreSheet" hidden><div class="more-box">${navItems().filter((n) => !MOBILE_MAIN.includes(n.key)).map((n) => `<a href="${n.href}" data-key="${n.key}">${icon(n.icon, 20)}<span>${n.label}</span></a>`).join('')}</div></div>
   </div>`;
   document.getElementById('logout').onclick = logout;
   document.getElementById('logout2').onclick = logout;
+  const sheet = document.getElementById('moreSheet'), moreBtn = document.getElementById('moreBtn');
+  if (moreBtn) moreBtn.onclick = () => { sheet.hidden = !sheet.hidden; };
+  sheet.onclick = () => { sheet.hidden = true; };
   document.getElementById('onlineBtn').onclick = showOnline;
   document.getElementById('onlineBtn2').onclick = showOnline;
 }
@@ -252,7 +258,8 @@ function route() {
   const isRun = name === 'meeting' && args[1] === 'run';
   if (!isRun) leaveRun();
   const navKey = { project: 'projects', meeting: 'meetings' }[name] || name;
-  document.querySelectorAll('.nav a, .bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.key === navKey));
+  document.querySelectorAll('.nav a, .bottom-nav a, .more-box a').forEach((a) => a.classList.toggle('on', a.dataset.key === navKey));
+  document.getElementById('moreBtn')?.classList.toggle('on', !MOBILE_MAIN.includes(navKey));
   const map = {
     dashboard: renderDashboard, projects: renderProjects, project: renderProject, tasks: renderTasks,
     meetings: renderMeetings, meeting: isRun ? renderMeetingRun : renderMeeting, settings: renderSettings, my: renderMy, nhs: renderNhsImport, merkava: renderMerkava,

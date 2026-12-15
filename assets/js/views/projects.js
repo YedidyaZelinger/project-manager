@@ -1,5 +1,5 @@
 // רשימת הפרויקטים לפי קטגוריות
-import { rows, get, insert, canEditAll, canEditContacts } from '../api.js';
+import { rows, get, insert, canEditAll, canEditContacts, canManageProjects } from '../api.js';
 import { esc, fmtMoneyShort, fmtDate, PROJECT_STATUS, HEALTH, todayISO, approvalBadges } from '../util.js';
 import { projectSummary, contactName, sortedCategories, sortedContacts, catsOf, hasCat } from '../model.js';
 import { icon, formModal, opts, mapOpts, emptyState, toast } from '../ui.js';
@@ -32,7 +32,7 @@ export function renderProjects(el) {
   el.innerHTML = `
   <div class="page-head"><h1>פרויקטים</h1>
     <div class="head-actions">
-      ${canEditAll() ? `<button class="btn btn-primary" data-action="new">${icon('plus')} פרויקט חדש</button><a class="btn" href="#/settings/categories">ניהול קטגוריות</a>` : ''}
+      ${canManageProjects() ? `<button class="btn btn-primary" data-action="new">${icon('plus')} פרויקט חדש</button>` : ''}${canEditAll() ? `<a class="btn" href="#/settings/categories">ניהול קטגוריות</a>` : ''}
     </div>
   </div>
   <div class="filters">
@@ -50,7 +50,7 @@ export function renderProjects(el) {
     <section class="cat-group">
       <h2 class="cat-title"><span class="cat-dot" style="background:${esc(g.cat?.color || '#94a3b8')}"></span>${esc(g.cat?.name || 'ללא קטגוריה')} <span class="muted">(${g.items.length})</span></h2>
       <div class="proj-grid">${g.items.map(card).join('')}</div>
-    </section>`).join('') : emptyState(rows('projects').length ? 'לא נמצאו פרויקטים שמתאימים לסינון.' : 'עדיין אין פרויקטים.', canEditAll() && !rows('projects').length ? `<button class="btn btn-primary" data-action="new">${icon('plus')} פרויקט ראשון</button>` : '')}`;
+    </section>`).join('') : emptyState(rows('projects').length ? 'לא נמצאו פרויקטים שמתאימים לסינון.' : 'עדיין אין פרויקטים.', canManageProjects() && !rows('projects').length ? `<button class="btn btn-primary" data-action="new">${icon('plus')} פרויקט ראשון</button>` : '')}`;
 
   const qi = el.querySelector('#pq');
   qi.oninput = () => { filters.q = qi.value; const pos = qi.selectionStart; renderProjects(el); const n = el.querySelector('#pq'); n.focus(); n.setSelectionRange(pos, pos); };

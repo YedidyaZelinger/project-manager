@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(token);
     if (!u?.user) return json({ error: "נדרשת התחברות" }, 401);
-    const { data: me } = await admin.from("profiles").select("role,active,can_import_nhs").eq("id", u.user.id).maybeSingle();
+    const { data: me } = await admin.from("profiles").select("role,active,can_import_nhs,can_view_merkava").eq("id", u.user.id).maybeSingle();
     if (!me || !me.active) return json({ error: "החשבון אינו פעיל" }, 403);
 
     // ===== ייבוא דוח הנהלת חשבונות: מותר למנהל מערכת ולמי שקיבל הרשאה =====
@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
 
     // ===== עדכון בקשות מרכב"ה (מיצוי תקציבים) =====
     if (action === "merkava_apply") {
-      if (me.role !== "admin" && !me.can_import_nhs) return json({ error: "אין לך הרשאה לעדכן נתוני מרכב\"ה" }, 403);
+      if (me.role !== "admin" && !me.can_view_merkava) return json({ error: "אין לך הרשאה לעדכן נתוני מרכב\"ה" }, 403);
       const list = Array.isArray(body.rows) ? body.rows : [];
       if (!list.length) throw new Error("לא התקבלו בקשות");
       const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
@@ -230,6 +230,7 @@ Deno.serve(async (req: Request) => {
       if (body.active !== undefined) patch.active = !!body.active;
       if (body.can_import_nhs !== undefined) patch.can_import_nhs = !!body.can_import_nhs;
       if (body.can_view_merkava !== undefined) patch.can_view_merkava = !!body.can_view_merkava;
+      if (body.can_manage_projects !== undefined) patch.can_manage_projects = !!body.can_manage_projects;
       if (body.id === u.user.id && (patch.role && patch.role !== "admin" || patch.active === false))
         throw new Error("לא ניתן להסיר את הרשאות הניהול מעצמך");
       const { error } = await admin.from("profiles").update(patch).eq("id", body.id);

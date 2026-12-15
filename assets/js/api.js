@@ -162,7 +162,8 @@ export async function remove(table, id) {
 // ===== הרשאות (משקף את ההרשאות שבמסד הנתונים) =====
 export const role = () => (store.me?.active ? store.me.role : null);
 export const isAdmin = () => role() === 'admin';
-export const canViewMerkava = () => isAdmin() || !!store.me?.can_view_merkava || !!store.me?.can_import_nhs;
+export const canViewMerkava = () => isAdmin() || !!store.me?.can_view_merkava;
+export const canManageProjects = () => isAdmin() || !!store.me?.can_manage_projects;
 export const canEditAll = () => ['admin', 'editor', 'meetings'].includes(role());
 export const canMeet = () => ['admin', 'meetings'].includes(role());
 export const canEditContacts = () => ['admin', 'editor', 'meetings', 'pm'].includes(role());

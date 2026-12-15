@@ -1,5 +1,5 @@
 // מצב ניהול ישיבה: סדר יום עם זמנים והפסקות, שני שקפים לכל פרויקט, שעון לכל נושא, דילוג, עריכה בזמן אמת
-import { rows, get, insert, update, remove, canEditAll, canEditProject } from '../api.js';
+import { rows, get, insert, update, remove, canEditAll, canEditProject, canManageProjects } from '../api.js';
 import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue, approvalBadges } from '../util.js';
 import { contactName, catNames, catsOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
@@ -319,7 +319,7 @@ function projBanner(s, n, i, canNotes, total, live) {
         ${canEditProject(p) ? (p.status === 'done'
           ? `<span class="pill st-green">${icon('check', 12)} הושלם</span><button class="btn btn-sm" data-act="reopen-proj">החזרה לפעיל</button>`
           : `<button class="btn btn-sm btn-ok" data-act="done-proj" title="העברת הפרויקט לסטטוס הושלם">${icon('check', 14)} סימון כהושלם</button>`) : ''}
-        ${canEditAll() ? `<button class="btn btn-sm btn-ghost-danger" data-act="del-proj" title="מחיקת הפרויקט מהמערכת">${icon('trash', 14)} מחיקה</button>` : ''}
+        ${canManageProjects() ? `<button class="btn btn-sm btn-ghost-danger" data-act="del-proj" title="מחיקת הפרויקט מהמערכת">${icon('trash', 14)} מחיקה</button>` : ''}
       </div>` : ''}
       ${canNotes ? (n?.skipped
         ? `<div class="pb-skip">${icon('alert', 14)} סומן "לא נדון" <button class="btn btn-sm" data-act="unskip">החזרה לדיון</button></div>`

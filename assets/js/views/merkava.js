@@ -1,8 +1,7 @@
 // מיצוי תקציבים: בקשות מרכב"ה – מעקב תוקף, ממתינות לאישור, ללא תוקף, וכל הבקשות. כולל עדכון מקובץ וקישור לפרויקטים
-import { rows, backend, loadAll, store, canEditAll } from '../api.js';
+import { rows, backend, loadAll, store, canViewMerkava } from '../api.js';
 import { esc, fmtMoney, fmtDate } from '../util.js';
 import { icon, toast, toastErr, modal } from '../ui.js';
-import { canImportNhs } from './nhs-import.js';
 
 export const ACTIVE = ['התחיבות מאושרת', 'בבדיקת חשבות', 'הועבר לאישור התחיבות', 'שונתה בוועדה'];
 const REJECT = ['בוטלה לפני דיון', 'נדחתה על הסף'];
@@ -71,7 +70,7 @@ function header(all, last) {
       ${l ? `<div class="mk-meta">עודכן ${fmtDate(String(l.created_at).slice(0, 10))} · קובץ: ${esc(l.file_name || '')} · ${nf.format(all.length)} בקשות</div>` : ''}
       ${last.length ? `<details class="mk-hist"><summary>היסטוריית עדכונים (${last.length})</summary><ul>${last.slice(0, 30).map((h) => `<li>${new Date(h.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(h.file_name || '')} · ${nf.format(h.summary?.upserted || 0)} בקשות${rows('profiles').find((u) => u.id === h.user_id) ? ' · ' + esc(rows('profiles').find((u) => u.id === h.user_id).full_name) : ''}</li>`).join('')}</ul></details>` : ''}
     </div>
-    ${canImportNhs() ? `<label class="btn btn-primary">${icon('download', 16)} העלאת אקסל עדכון<input type="file" id="mkFile" accept=".xls,.xlsx" hidden></label>` : ''}
+    ${canViewMerkava() ? `<label class="btn btn-primary">${icon('download', 16)} העלאת אקסל עדכון<input type="file" id="mkFile" accept=".xls,.xlsx" hidden></label>` : ''}
   </header>`;
 }
 
@@ -122,8 +121,8 @@ function pillFor(d) {
 function projLink(r) {
   const a = authForReq(r.req_no);
   const p = a && rows('projects').find((x) => x.id === a.project_id);
-  if (p) return `<div class="mk-plink"><a href="#/project/${p.id}/budget">${icon('projects', 12)} ${esc(p.name)}</a>${canEditAll() ? `<button class="icon-btn mk-unlink" data-unlink="${a.id}" title="ביטול הקישור">${icon('close', 12)}</button>` : ''}</div>`;
-  return canEditAll() ? `<div class="mk-plink"><button class="linkish" data-link="${esc(r.req_no)}">${icon('plus', 12)} קישור לפרויקט</button></div>` : '';
+  if (p) return `<div class="mk-plink"><a href="#/project/${p.id}/budget">${icon('projects', 12)} ${esc(p.name)}</a>${canViewMerkava() ? `<button class="icon-btn mk-unlink" data-unlink="${a.id}" title="ביטול הקישור">${icon('close', 12)}</button>` : ''}</div>`;
+  return canViewMerkava() ? `<div class="mk-plink"><button class="linkish" data-link="${esc(r.req_no)}">${icon('plus', 12)} קישור לפרויקט</button></div>` : '';
 }
 
 function watch() {

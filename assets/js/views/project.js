@@ -1,5 +1,5 @@
 // מסך פרויקט בודד
-import { rows, get, remove, canEditAll, canEditProject, canMeet } from '../api.js';
+import { rows, get, remove, canEditAll, canEditProject, canMeet, canManageProjects } from '../api.js';
 import { esc, fmtDate, HEALTH } from '../util.js';
 import { projectSummary, catNames } from '../model.js';
 import { icon, confirmBox, toast, toastErr, emptyState } from '../ui.js';
@@ -33,7 +33,7 @@ export function renderProject(el, [id, tab = 'details']) {
     <h1><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
     <div class="head-actions">
       ${!ed ? '<span class="pill st-gray">צפייה בלבד</span>' : ''}
-      ${canEditAll() ? `<button class="btn btn-ghost-danger" data-act="del-project">${icon('trash', 16)} מחיקת פרויקט</button>` : ''}
+      ${canManageProjects() ? `<button class="btn btn-ghost-danger" data-act="del-project">${icon('trash', 16)} מחיקת פרויקט</button>` : ''}
     </div>
   </div>
   <div class="proj-kpis">
