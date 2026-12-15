@@ -3,7 +3,7 @@ import { rows, get, insert, update, remove, canEditAll, canEditProject } from '.
 import { esc, fmtDate, fmtTime, HEALTH, isTaskOverdue, approvalBadges } from '../util.js';
 import { contactName, catNames, catsOf, projMilestones, projectSummary, openTasksByResponsible } from '../model.js';
 import { icon, inlineInput as ii, confirmBox, toast, toastErr, emptyState } from '../ui.js';
-import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
+import { detailsSection, budgetSection, nhsSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
 import { downloadProtocol, schedule, peopleNames } from './meetings.js';
 
 const pos = {};
@@ -121,7 +121,7 @@ export function renderMeetingRun(el, [id]) {
       body = `${banner}
       <div class="slide-cols info">
         <div class="card"><h2>פרטי הפרויקט</h2>${detailsSection(p)}</div>
-        <div class="card"><h2>הרשאות תקציביות</h2>${budgetSection(p, { compact: true })}</div>
+        <div class="card"><h2>הרשאות תקציביות</h2>${budgetSection(p, { compact: true })}${nhsSection(p, { compact: true })}</div>
       </div>`;
     } else {
       const ms = projMilestones(p.id);

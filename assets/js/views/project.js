@@ -3,7 +3,7 @@ import { rows, get, remove, canEditAll, canEditProject, canMeet } from '../api.j
 import { esc, fmtDate, HEALTH } from '../util.js';
 import { projectSummary, catNames } from '../model.js';
 import { icon, confirmBox, toast, toastErr, emptyState } from '../ui.js';
-import { detailsSection, budgetSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
+import { detailsSection, budgetSection, nhsSection, milestonesSection, tasksSection, handleSectionAction } from './sections.js';
 
 const TABS = [
   { key: 'details', label: 'פרטים' },
@@ -22,7 +22,7 @@ export function renderProject(el, [id, tab = 'details']) {
   const ed = canEditProject(p);
   let content = '';
   if (tab === 'details') content = detailsSection(p);
-  else if (tab === 'budget') content = budgetSection(p);
+  else if (tab === 'budget') content = budgetSection(p) + nhsSection(p);
   else if (tab === 'gantt') content = milestonesSection(p);
   else if (tab === 'tasks') content = `<label class="chk toggle-done"><input type="checkbox" id="showDone" ${showDone ? 'checked' : ''}> הצגת משימות שבוצעו</label>` + tasksSection(p, { openOnly: !showDone });
   else if (tab === 'history') content = historySection(p);

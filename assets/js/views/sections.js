@@ -24,7 +24,7 @@ export function detailsSection(p) {
     <div class="fld full"><label>הערות / סטטוס נוכחי</label>${ii('projects', p, 'notes', { kind: 'textarea', editable: ed, rows: 3, placeholder: 'מה המצב העדכני בפרויקט?' })}</div>
     <div class="fld full"><label>מספרי תב״ר / סעיפים תקציביים</label>
       <div class="codes">
-        ${codes.map((c) => `<div class="code-row">${ii('budget_codes', c, 'code', { editable: ed, cls: 'code-in', placeholder: 'מספר' })}${ii('budget_codes', c, 'description', { editable: ed, placeholder: 'תיאור (לא חובה)' })}${ed ? `<button class="icon-btn" data-act="del-code" data-id="${c.id}" title="מחיקה">${icon('trash', 16)}</button>` : ''}</div>`).join('') || '<span class="muted">לא הוזן מספר תב״ר</span>'}
+        ${codes.map((c) => `<div class="code-row">${ii('budget_codes', c, 'code', { editable: ed, cls: 'code-in', placeholder: 'מספר' })}${ii('budget_codes', c, 'description', { editable: ed, placeholder: 'תיאור (לא חובה)' })}${c.nhs_status && NHS_STATUS[c.nhs_status] ? `<span class="pill ${NHS_STATUS[c.nhs_status][1]}" title="מצב בהנהלת החשבונות">${NHS_STATUS[c.nhs_status][0]}</span>` : ''}${ed ? `<button class="icon-btn" data-act="del-code" data-id="${c.id}" title="מחיקה">${icon('trash', 16)}</button>` : ''}</div>`).join('') || '<span class="muted">לא הוזן מספר תב״ר</span>'}
         ${ed ? `<button class="btn btn-sm" data-act="add-code">${icon('plus', 14)} הוספת תב״ר</button>` : ''}
       </div>
     </div>
@@ -61,6 +61,39 @@ export function budgetSection(p, { compact = false } = {}) {
       </tr>`;
     }).join('')}</tbody></table></div>
     ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}`;
+}
+
+// ===== ביצוע לפי הנהלת חשבונות (לפי תב"ר) =====
+export const NHS_STATUS = { surplus: ['בעודף', 'st-green'], deficit: ['בגרעון', 'st-red'], zero: ['ביתרה אפס', 'st-gray'], closed: ['סגור', 'st-dark'], missing: ['לא בדוח', 'st-amber'] };
+export function nhsSection(p, { compact = false } = {}) {
+  const codes = projCodes(p.id).filter((c) => c.nhs_status);
+  if (!codes.length) return '';
+  const synced = codes.map((c) => c.nhs_synced_at).filter(Boolean).sort().pop();
+  const rows = codes.filter((c) => c.nhs_status !== 'missing');
+  const sum = (k) => rows.reduce((a, c) => a + Number(c[k] || 0), 0);
+  const missing = codes.filter((c) => c.nhs_status === 'missing');
+  return `<div class="nhs">
+    <h3>ביצוע לפי הנהלת החשבונות <span class="muted small">(דוח מ-${fmtDate(synced)})</span></h3>
+    ${rows.length ? `<div class="tbl-wrap"><table class="tbl nhs-tbl">
+      <thead><tr><th>תב״ר</th>${compact ? '' : '<th>שם בהנה״ח</th>'}<th>מצב</th><th>תקציב</th><th>הכנסות בפועל</th><th>הוצאות בפועל</th>${compact ? '' : '<th>שריון</th>'}<th>יתרה</th></tr></thead>
+      <tbody>${rows.map((c) => {
+        const [lbl, cls] = NHS_STATUS[c.nhs_status] || ['', ''];
+        const lines = Array.isArray(c.income_lines) ? c.income_lines : [];
+        return `<tr>
+          <td class="ltr-cell"><b>${esc(c.code)}</b></td>
+          ${compact ? '' : `<td>${esc(c.nhs_name || '')}${lines.length > 1 ? `<div class="nhs-lines">${lines.map((l) => `<div>${esc(l.name)}: ${fmtMoney(l.actual)} מתוך ${fmtMoney(l.budget)}</div>`).join('')}</div>` : ''}</td>`}
+          <td><span class="pill ${cls}">${lbl}</span></td>
+          <td class="num">${fmtMoney(c.income_budget)}</td>
+          <td class="num">${fmtMoney(c.income_actual)}<small class="muted"> ${pct(c.income_actual, c.income_budget)}%</small></td>
+          <td class="num">${fmtMoney(c.expense_actual)}</td>
+          ${compact ? '' : `<td class="num">${fmtMoney(c.reserved)}</td>`}
+          <td class="num ${Number(c.balance) < 0 ? 'neg' : ''}">${fmtMoney(c.balance)}</td>
+        </tr>`;
+      }).join('')}</tbody>
+      ${rows.length > 1 ? `<tfoot><tr><td>סה״כ</td>${compact ? '' : '<td></td>'}<td></td><td class="num">${fmtMoney(sum('income_budget'))}</td><td class="num">${fmtMoney(sum('income_actual'))}</td><td class="num">${fmtMoney(sum('expense_actual'))}</td>${compact ? '' : `<td class="num">${fmtMoney(sum('reserved'))}</td>`}<td class="num ${sum('balance') < 0 ? 'neg' : ''}">${fmtMoney(sum('balance'))}</td></tr></tfoot>` : ''}
+    </table></div>` : ''}
+    ${missing.length ? `<p class="muted small">${icon('alert', 14)} תב״ר ${missing.map((c) => esc(c.code)).join(', ')} לא מופיע בדוח הנהלת החשבונות.</p>` : ''}
+  </div>`;
 }
 
 // ===== אבני דרך וגאנט =====
