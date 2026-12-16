@@ -260,7 +260,7 @@ export function taskForm(p, defaults = {}) {
   formModal({
     title: 'משימה חדשה' + (p ? ` – ${p.name}` : ''), wide: true,
     fields: [
-      ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, options: rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((x) => ({ value: x.id, label: projLabel(x) })) }]),
+      ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, search: true, options: rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((x) => ({ value: x.id, label: projLabel(x) })) }]),
       { name: 'title', label: 'המשימה', required: true, full: true },
       { name: 'responsible_contact_id', label: 'גורם אחראי', type: 'select', options: opts(sortedContacts()), value: defaults.responsible_contact_id },
       ...(canEditContacts() ? [{ name: 'new_contact', label: 'או: אחראי חדש', placeholder: 'שם (יתווסף לאנשי הקשר)' }] : []),

@@ -203,7 +203,7 @@ function reviewHtml() {
           </div>
           ${x.mode === 'new' ? `<div class="nhs-q-body"><label>שם הפרויקט <input class="inl" data-f="name" value="${esc(x.name)}"></label>
             <div class="cat-pick">${catNames.map((c) => `<label class="chip ${x.cats.includes(c) ? 'on' : ''}"><input type="checkbox" data-cat="${esc(c)}" ${x.cats.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></div>` : ''}
-          ${x.mode === 'attach' ? `<div class="nhs-q-body"><select data-f="project">
+          ${x.mode === 'attach' ? `<div class="nhs-q-body"><select data-f="project" data-projsel>
               <option value="">— בחירת פרויקט —</option>
               ${u.cands.length ? `<optgroup label="מוצעים (שם דומה)">${u.cands.map((c) => `<option value="${c.p.id}" ${x.project === c.p.id ? 'selected' : ''}>${esc(projLabel(c.p))}</option>`).join('')}</optgroup>` : ''}
               <optgroup label="כל הפרויקטים">${projOpts.map((p) => `<option value="${p.id}" ${x.project === p.id && !u.cands.some((c) => c.p.id === p.id) ? 'selected' : ''}>${esc(projLabel(p))}</option>`).join('')}</optgroup>

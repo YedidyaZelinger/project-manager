@@ -103,7 +103,7 @@ function taskRow(t) {
         ${dd !== null ? ` · <span class="${dd < 0 ? 'late-txt' : dd <= 7 ? 'soon-txt' : ''}">${dd < 0 ? `באיחור של ${-dd} ימים` : dd === 0 ? 'היום' : dd === 1 ? 'מחר' : `בעוד ${dd} ימים`}</span>` : ''}</div>
       ${t.notes ? `<div class="my-notes muted small">${esc(t.notes)}</div>` : ''}
     </div>
-    <div class="my-ctl">${ii('tasks', t, 'due_date', { kind: 'date', editable: ed })}${ii('tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', editable: ed, cls: 'st-sel st-' + t.status })}</div>
+    <div class="my-ctl"><label class="due-lbl"><span>תאריך יעד</span>${ii('tasks', t, 'due_date', { kind: 'date', editable: ed })}</label>${ii('tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', editable: ed, cls: 'st-sel st-' + t.status })}</div>
   </div>`;
 }
 
@@ -120,7 +120,7 @@ function personalCard() {
       <button class="my-check ${t.status === 'done' ? 'on' : ''}" data-pact="toggle" data-id="${t.id}" title="${t.status === 'done' ? 'החזרה לפתוחה' : 'סימון כבוצעה'}">${icon('check', 14)}</button>
       <div class="my-body"><div class="my-title">${ii('personal_tasks', t, 'title')}</div>
         ${dd !== null && t.status !== 'done' ? `<div class="my-meta"><span class="${dd < 0 ? 'late-txt' : dd <= 7 ? 'soon-txt' : ''}">${dd < 0 ? `באיחור של ${-dd} ימים` : dd === 0 ? 'היום' : dd === 1 ? 'מחר' : `בעוד ${dd} ימים`}</span></div>` : ''}</div>
-      <div class="my-ctl">${ii('personal_tasks', t, 'due_date', { kind: 'date' })}${ii('personal_tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', cls: 'st-sel st-' + t.status })}
+      <div class="my-ctl"><label class="due-lbl"><span>תאריך יעד</span>${ii('personal_tasks', t, 'due_date', { kind: 'date' })}</label>${ii('personal_tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', cls: 'st-sel st-' + t.status })}
         <button class="icon-btn" data-pact="del" data-id="${t.id}" title="מחיקה">${icon('trash', 15)}</button></div>
     </div>`;
   };
@@ -128,7 +128,7 @@ function personalCard() {
     <h2>${icon('lock', 16)} המשימות האישיות שלי <span class="muted">(${open.length})</span><span class="ptask-note">רק את/ה רואה אותן</span></h2>
     <form class="ptask-add" id="ptaskAdd">
       <input name="title" placeholder="משימה אישית חדשה… (לא קשורה לפרויקט)" maxlength="300" required>
-      <input name="due_date" type="date" title="תאריך יעד (לא חובה)">
+      <label class="due-lbl"><span>תאריך יעד <i class="muted">(לא חובה)</i></span><input name="due_date" type="date" title="תאריך יעד (לא חובה)"></label>
       <button class="btn btn-primary btn-sm" type="submit">${icon('plus', 14)} הוספה</button>
     </form>
     <div class="my-tasks">${open.map(row).join('') || '<p class="muted small ptask-empty">אין משימות אישיות פתוחות.</p>'}</div>

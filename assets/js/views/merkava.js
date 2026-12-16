@@ -271,7 +271,7 @@ function linkModal(reqNo, done) {
   const m = modal({
     title: `קישור בקשה ${r.req_no} לפרויקט`,
     body: `<p class="muted">${esc(r.purpose || '')}<br>${esc(r.ministry || '')} · אושר ${fmtMoney(r.approved)} · שולם ${fmtMoney(r.paid)}</p>
-      <label>פרויקט<select id="lkP"><option value="">— בחירה —</option>
+      <label>פרויקט<select id="lkP" data-projsel><option value="">— בחירה —</option>
         ${sugg.length ? `<optgroup label="מוצעים">${sugg.map((p) => `<option value="${p.id}">${esc(projLabel(p))}</option>`).join('')}</optgroup>` : ''}
         <optgroup label="כל הפרויקטים">${projects.map((p) => `<option value="${p.id}">${esc(projLabel(p))}</option>`).join('')}</optgroup></select></label>
       <label>הרשאה בפרויקט<select id="lkA" disabled><option value="">— קודם בוחרים פרויקט —</option></select></label>

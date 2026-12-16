@@ -122,7 +122,7 @@ function fieldHtml(f) {
   let input;
   switch (f.type) {
     case 'textarea': input = `<textarea id="${id}" name="${f.name}" rows="${f.rows || 3}" ${req} placeholder="${esc(f.placeholder || '')}">${esc(v)}</textarea>`; break;
-    case 'select': input = `<select id="${id}" name="${f.name}" ${req}>${f.allowEmpty !== false ? `<option value="">${esc(f.emptyLabel || '— בחירה —')}</option>` : ''}${(f.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`; break;
+    case 'select': input = `<select id="${id}" name="${f.name}" ${req} ${f.search ? 'data-projsel' : ''}>${f.allowEmpty !== false ? `<option value="">${esc(f.emptyLabel || '— בחירה —')}</option>` : ''}${(f.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`; break;
     case 'multiselect': {
       const sel = new Set((v || []).map(String));
       input = `<div class="checklist" id="${id}" data-name="${f.name}">${(f.options || []).map((o) => `<label class="chk"><input type="checkbox" value="${esc(o.value)}" ${sel.has(String(o.value)) ? 'checked' : ''}> ${esc(o.label)}</label>`).join('') || '<span class="muted">אין פריטים</span>'}</div>`;
@@ -397,4 +397,44 @@ export function downloadBlob(blob, filename) {
   a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ===== רשימת בחירה עם חיפוש (לרשימות פרויקטים): מסמנים <select data-projsel> והחיפוש נוסף אוטומטית =====
+const norm = (x) => String(x || '').toLowerCase().replace(/["'״׳\s]+/g, ' ').trim();
+export function searchableSelect(sel) {
+  if (sel.dataset.ss) return;
+  sel.dataset.ss = '1';
+  const orig = [...sel.children].map((n) => n.cloneNode(true));
+  const wrap = document.createElement('div');
+  wrap.className = 'ss-wrap';
+  const q = document.createElement('input');
+  q.type = 'search'; q.className = 'ss-q';
+  q.placeholder = sel.dataset.ssPh || 'חיפוש פרויקט / תב״ר…';
+  q.setAttribute('aria-label', 'חיפוש ברשימה');
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(q); wrap.appendChild(sel);
+  const matches = (opt, t) => !opt.value || opt.value === 'all' || norm(opt.textContent).includes(t);
+  q.addEventListener('input', () => {
+    const t = norm(q.value); const cur = sel.value;
+    sel.innerHTML = '';
+    let n = 0;
+    for (const node of orig) {
+      if (node.tagName === 'OPTGROUP') {
+        const kids = [...node.children].filter((o) => !t || matches(o, t) || o.value === cur);
+        if (!kids.length) continue;
+        const g = node.cloneNode(false); kids.forEach((o) => { g.appendChild(o.cloneNode(true)); if (o.value) n++; }); sel.appendChild(g);
+      } else if (!t || matches(node, t) || node.value === cur) { sel.appendChild(node.cloneNode(true)); if (node.value) n++; }
+    }
+    sel.value = cur;
+    q.classList.toggle('none', !!t && n === 0);
+    // תוצאה אחת בלבד – בוחרים אותה אוטומטית
+    if (t && n === 1 && !cur) { const only = [...sel.querySelectorAll('option')].find((o) => o.value && o.value !== 'all'); if (only) { sel.value = only.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } }
+  });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+}
+if (typeof document !== 'undefined' && !window.__ssObs) {
+  const scan = () => document.querySelectorAll('select[data-projsel]:not([data-ss])').forEach(searchableSelect);
+  window.__ssObs = new MutationObserver(scan);
+  const start = () => { window.__ssObs.observe(document.body, { childList: true, subtree: true }); scan(); };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 }
