@@ -1,7 +1,7 @@
 // הדף שלי: המשימות הפתוחות של המשתמש המחובר, הפרויקטים שבאחריותו והישיבות הקרובות
-import { rows, get, store, canEditProject, update, isAdmin, canMeet } from '../api.js';
+import { rows, get, store, canEditProject, update, insert, remove, isAdmin, canMeet } from '../api.js';
 import { esc, fmtDate, todayISO, TASK_STATUS, HEALTH, isTaskOverdue, daysFromToday } from '../util.js';
-import { icon, inlineInput as ii, mapOpts, toast, toastErr } from '../ui.js';
+import { icon, inlineInput as ii, mapOpts, toast, toastErr, confirmBox } from '../ui.js';
 import { taskForm } from './sections.js';
 import { helpCards } from './help.js';
 
@@ -22,7 +22,9 @@ export function renderMy(el) {
     el.innerHTML = `<div class="my-head"><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="muted">יום ${HE_DAYS[now.getDay()]}, ${fmtDate(todayISO())}</div></div>
       <div class="card"><p>${icon('alert', 16)} המשתמש שלך עדיין לא מקושר לאיש קשר ברשימת אנשי הקשר, ולכן אין משימות שמשויכות אליך.</p>
       <p class="muted">${isAdmin() ? 'אפשר לקשר בהגדרות ← אנשי קשר ואחראים: בעריכת איש הקשר בוחרים את המשתמש.' : 'מנהל המערכת יכול לקשר אותך בהגדרות ← אנשי קשר ואחראים.'}</p>
-      <a class="btn" href="#/dashboard">לדשבורד</a></div><div class="my-help-row">${helpCards()}</div>`;
+      <a class="btn" href="#/dashboard">לדשבורד</a></div>${personalCard()}<div class="my-help-row">${helpCards()}</div>`;
+    el.onclick = (e) => personalClick(e, el);
+    bindPersonal(el);
     return;
   }
 
@@ -56,6 +58,7 @@ export function renderMy(el) {
     ${pendingJoins ? `<a class="card my-alert" href="#/settings/users">${icon('users', 16)} ${pendingJoins} בקשות הצטרפות ממתינות לאישורך</a>` : ''}
     <div class="my-cols">
       <div class="my-main">
+        ${personalCard()}
         ${open.length ? group(`${icon('alert', 16)} באיחור`, late, 'late') + group('לשבוע הקרוב', week, 'week') + group('בהמשך', later, '') + group('ללא תאריך יעד', nodate, 'nodate')
           : `<div class="card my-empty">${icon('check', 28)}<b>אין לך משימות פתוחות</b><span class="muted">כל הכבוד!</span></div>`}
       </div>
@@ -75,7 +78,9 @@ export function renderMy(el) {
     </div>
   </div>`;
 
+  bindPersonal(el);
   el.onclick = async (e) => {
+    if (await personalClick(e, el)) return;
     const a = e.target.closest('[data-act]');
     if (!a) return;
     if (a.dataset.act === 'my-new') taskForm(null, { responsible_contact_id: mine[0] });
@@ -100,4 +105,57 @@ function taskRow(t) {
     </div>
     <div class="my-ctl">${ii('tasks', t, 'due_date', { kind: 'date', editable: ed })}${ii('tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', editable: ed, cls: 'st-sel st-' + t.status })}</div>
   </div>`;
+}
+
+// ===== משימות אישיות: פרטיות למשתמש בלבד, לא קשורות לפרויקט =====
+let showDonePersonal = false;
+function personalCard() {
+  const all = rows('personal_tasks').filter((t) => t.user_id === store.userId);
+  const open = all.filter((t) => t.status !== 'done').sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')) || String(a.created_at).localeCompare(String(b.created_at)));
+  const done = all.filter((t) => t.status === 'done').sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')));
+  const row = (t) => {
+    const dd = t.due_date ? daysFromToday(t.due_date) : null;
+    const late = t.status !== 'done' && dd !== null && dd < 0;
+    return `<div class="my-task ptask ${late ? 'late' : ''} ${t.status === 'done' ? 'is-done' : ''}">
+      <button class="my-check ${t.status === 'done' ? 'on' : ''}" data-pact="toggle" data-id="${t.id}" title="${t.status === 'done' ? 'החזרה לפתוחה' : 'סימון כבוצעה'}">${icon('check', 14)}</button>
+      <div class="my-body"><div class="my-title">${ii('personal_tasks', t, 'title')}</div>
+        ${dd !== null && t.status !== 'done' ? `<div class="my-meta"><span class="${dd < 0 ? 'late-txt' : dd <= 7 ? 'soon-txt' : ''}">${dd < 0 ? `באיחור של ${-dd} ימים` : dd === 0 ? 'היום' : dd === 1 ? 'מחר' : `בעוד ${dd} ימים`}</span></div>` : ''}</div>
+      <div class="my-ctl">${ii('personal_tasks', t, 'due_date', { kind: 'date' })}${ii('personal_tasks', t, 'status', { options: mapOpts(TASK_STATUS), kind: 'enum', cls: 'st-sel st-' + t.status })}
+        <button class="icon-btn" data-pact="del" data-id="${t.id}" title="מחיקה">${icon('trash', 15)}</button></div>
+    </div>`;
+  };
+  return `<section class="card my-group personal">
+    <h2>${icon('lock', 16)} המשימות האישיות שלי <span class="muted">(${open.length})</span><span class="ptask-note">רק את/ה רואה אותן</span></h2>
+    <form class="ptask-add" id="ptaskAdd">
+      <input name="title" placeholder="משימה אישית חדשה… (לא קשורה לפרויקט)" maxlength="300" required>
+      <input name="due_date" type="date" title="תאריך יעד (לא חובה)">
+      <button class="btn btn-primary btn-sm" type="submit">${icon('plus', 14)} הוספה</button>
+    </form>
+    <div class="my-tasks">${open.map(row).join('') || '<p class="muted small ptask-empty">אין משימות אישיות פתוחות.</p>'}</div>
+    ${done.length ? `<button class="linkish small" data-pact="show-done">${showDonePersonal ? 'הסתרת' : 'הצגת'} משימות שבוצעו (${done.length})</button>
+      ${showDonePersonal ? `<div class="my-tasks">${done.slice(0, 30).map(row).join('')}</div>` : ''}` : ''}
+  </section>`;
+}
+function bindPersonal(el) {
+  const f = el.querySelector('#ptaskAdd');
+  if (!f) return;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const title = f.elements.title.value.trim(); if (!title) return;
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try { await insert('personal_tasks', { title, due_date: f.elements.due_date.value || null, status: 'open' }); toast('המשימה האישית נוספה'); renderMy(el); }
+    catch (err) { toastErr(err); btn.disabled = false; }
+  };
+}
+async function personalClick(e, el) {
+  const a = e.target.closest('[data-pact]');
+  if (!a) return false;
+  const t = a.dataset.id ? get('personal_tasks', a.dataset.id) : null;
+  try {
+    if (a.dataset.pact === 'toggle' && t) await update('personal_tasks', t.id, { status: t.status === 'done' ? 'open' : 'done' });
+    if (a.dataset.pact === 'del' && t && await confirmBox(`למחוק את המשימה האישית "${t.title}"?`, { okLabel: 'מחיקה', danger: true })) await remove('personal_tasks', t.id);
+    if (a.dataset.pact === 'show-done') showDonePersonal = !showDonePersonal;
+    renderMy(el);
+  } catch (err) { toastErr(err); }
+  return true;
 }

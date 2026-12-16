@@ -2,7 +2,7 @@
 import { rows, backend, loadAll, isAdmin, store } from '../api.js';
 import { esc, fmtMoney, fmtDate, todayISO } from '../util.js';
 import { icon, toast, toastErr } from '../ui.js';
-import { sortedCategories } from '../model.js';
+import { sortedCategories, projLabel } from '../model.js';
 
 export const canImportNhs = () => isAdmin() || !!store.me?.can_import_nhs;
 
@@ -205,8 +205,8 @@ function reviewHtml() {
             <div class="cat-pick">${catNames.map((c) => `<label class="chip ${x.cats.includes(c) ? 'on' : ''}"><input type="checkbox" data-cat="${esc(c)}" ${x.cats.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></div>` : ''}
           ${x.mode === 'attach' ? `<div class="nhs-q-body"><select data-f="project">
               <option value="">— בחירת פרויקט —</option>
-              ${u.cands.length ? `<optgroup label="מוצעים (שם דומה)">${u.cands.map((c) => `<option value="${c.p.id}" ${x.project === c.p.id ? 'selected' : ''}>${esc(c.p.name)}</option>`).join('')}</optgroup>` : ''}
-              <optgroup label="כל הפרויקטים">${projOpts.map((p) => `<option value="${p.id}" ${x.project === p.id && !u.cands.some((c) => c.p.id === p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>
+              ${u.cands.length ? `<optgroup label="מוצעים (שם דומה)">${u.cands.map((c) => `<option value="${c.p.id}" ${x.project === c.p.id ? 'selected' : ''}>${esc(projLabel(c.p))}</option>`).join('')}</optgroup>` : ''}
+              <optgroup label="כל הפרויקטים">${projOpts.map((p) => `<option value="${p.id}" ${x.project === p.id && !u.cands.some((c) => c.p.id === p.id) ? 'selected' : ''}>${esc(projLabel(p))}</option>`).join('')}</optgroup>
             </select></div>` : ''}
         </div>`;
       }).join('')}

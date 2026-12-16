@@ -1,7 +1,7 @@
 // ישיבות סטטוס: רשימה, הגדרה, מצע לדיון ופרוטוקול
 import { rows, get, insert, update, remove, canEditAll } from '../api.js';
 import { esc, fmtDate, fmtTime, fmtMoney, PROJECT_STATUS, HEALTH, TASK_STATUS, isTaskOverdue, todayISO, isMilestoneOverdue } from '../util.js';
-import { projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories, projectPeople, coreContacts } from '../model.js';
+import { projLabel, projectSummary, contactName, sortedContacts, sortedProjects, openTasksByResponsible, catNames, sortedCategories, projectPeople, coreContacts } from '../model.js';
 import { icon, formModal, confirmBox, toast, toastErr, emptyState, downloadBlob } from '../ui.js';
 import { buildAgenda, buildProtocol, loadDocx } from '../docs.js';
 import { inviteParagraphs, SIGNATURE } from '../texts.js';
@@ -32,7 +32,7 @@ export function meetingForm(m = null) {
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
       { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') + (c.is_core ? ' ★' : '') })), value: m?.participant_ids || coreContacts().map((c) => c.id), help: '★ = צוות קבוע. "סידור אוטומטי לפי צוותים" מסמן גם את אנשי הצוות של הפרויקטים' },
-      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: p.name, sub: catNames(p), groups: p.category_ids || [], people: projectPeople(p) })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })), names: Object.fromEntries(rows('contacts').map((c) => [c.id, c.name])), core: coreContacts().map((c) => c.id) },
+      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: projLabel(p), sub: catNames(p), groups: p.category_ids || [], people: projectPeople(p) })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })), names: Object.fromEntries(rows('contacts').map((c) => [c.id, c.name])), core: coreContacts().map((c) => c.id) },
     ],
     submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
     onSubmit: async (v) => {

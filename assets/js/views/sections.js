@@ -2,7 +2,7 @@
 import { requestFor, daysLeft, ACTIVE, pickRequestModal } from './merkava.js';
 import { rows, get, insert, update, remove, canEditProject, canEditContacts, canViewMerkava } from '../api.js';
 import { esc, fmtMoney, fmtDate, pct, authStatus, authExpiry, isTaskOverdue, isMilestoneOverdue, PROJECT_STATUS, HEALTH, TASK_STATUS, todayISO, APPROVAL } from '../util.js';
-import { projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
+import { projLabel, projAuths, projCodes, projMilestones, projTasks, budgetTotals, sortedCategories, sortedContacts, catsOf, teamOf } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, formModal, confirmBox, toast, toastErr } from '../ui.js';
 import { renderGantt, milestoneItems } from './gantt.js';
 
@@ -260,7 +260,7 @@ export function taskForm(p, defaults = {}) {
   formModal({
     title: 'משימה חדשה' + (p ? ` – ${p.name}` : ''), wide: true,
     fields: [
-      ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, options: opts(rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he'))) }]),
+      ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, options: rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((x) => ({ value: x.id, label: projLabel(x) })) }]),
       { name: 'title', label: 'המשימה', required: true, full: true },
       { name: 'responsible_contact_id', label: 'גורם אחראי', type: 'select', options: opts(sortedContacts()), value: defaults.responsible_contact_id },
       ...(canEditContacts() ? [{ name: 'new_contact', label: 'או: אחראי חדש', placeholder: 'שם (יתווסף לאנשי הקשר)' }] : []),

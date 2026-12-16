@@ -865,3 +865,14 @@ tr.mk-focus td { background: #fef9c3 !important; }
 @media (max-width:860px){ .au-when{min-width:0;width:100%} .au-undo{margin-inline-start:0} }
 
 .join-mail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+
+/* ===== משימות אישיות ===== */
+.my-group.personal{border-inline-start:4px solid #8b5cf6}
+.my-group.personal h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ptask-note{font-size:12px;font-weight:500;color:#6d28d9;background:#f3e8ff;border-radius:20px;padding:1px 9px;margin-inline-start:auto}
+.ptask-add{display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
+.ptask-add input[name=title]{flex:1;min-width:200px}
+.ptask-add input[type=date]{width:150px}
+.ptask.is-done .my-title .inl{text-decoration:line-through;color:var(--muted)}
+.my-check.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.ptask-empty{margin:4px 0}

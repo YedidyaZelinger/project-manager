@@ -1,7 +1,7 @@
 // כל המשימות בארגון, מקובצות לפי אחראי או לפי פרויקט
 import { rows, get, store, canEditProject } from '../api.js';
 import { esc, isTaskOverdue, TASK_STATUS } from '../util.js';
-import { contactName, sortedContacts, sortedProjects } from '../model.js';
+import { contactName, sortedContacts, sortedProjects, projLabel } from '../model.js';
 import { icon, inlineInput as ii, opts, mapOpts, emptyState } from '../ui.js';
 import { taskForm } from './sections.js';
 
@@ -45,7 +45,7 @@ export function renderTasks(el) {
       <option value="all" ${f.status === 'all' ? 'selected' : ''}>הכול</option>
     </select>
     <select id="tresp"><option value="">כל האחראים</option>${sortedContacts().map((c) => `<option value="${c.id}" ${f.resp === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="none" ${f.resp === 'none' ? 'selected' : ''}>ללא אחראי</option></select>
-    <select id="tproj"><option value="">כל הפרויקטים</option>${sortedProjects().map((p) => `<option value="${p.id}" ${f.proj === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+    <select id="tproj"><option value="">כל הפרויקטים</option>${sortedProjects().map((p) => `<option value="${p.id}" ${f.proj === p.id ? 'selected' : ''}>${esc(projLabel(p))}</option>`).join('')}</select>
     <span class="muted">${list.length} משימות</span>
   </div>
   ${sorted.length ? sorted.map(([k, items]) => `

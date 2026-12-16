@@ -54,6 +54,14 @@ export const coreContacts = () => rows('contacts').filter((c) => c.is_core).sort
 export const sortedContacts = () => [...rows('contacts')].sort(byName);
 export const sortedCategories = () => [...rows('categories')].sort((a, b) => (a.sort_order - b.sort_order) || byName(a, b));
 export const sortedProjects = () => [...rows('projects')].sort(byName);
+// תווית פרויקט לרשימות בחירה: מספרי התב"ר לפני השם (עד שניים, ואז +N)
+export function projLabel(p) {
+  if (!p) return '';
+  const codes = rows('budget_codes').filter((c) => c.project_id === p.id && c.code).map((c) => String(c.code).trim())
+    .sort((a, b) => a.localeCompare(b, 'he', { numeric: true }));
+  if (!codes.length) return p.name;
+  return `${codes.slice(0, 2).join(', ')}${codes.length > 2 ? ` +${codes.length - 2}` : ''} · ${p.name}`;
+}
 
 // משימות פתוחות מקובצות לפי אחראי
 export function openTasksByResponsible(filterProjectIds = null) {

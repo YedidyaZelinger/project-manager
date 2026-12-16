@@ -1,7 +1,7 @@
 // שכבת הנתונים: התחברות, טעינה, שמירה ועדכונים בזמן אמת
 import { SUPABASE_URL, SUPABASE_KEY, USER_EMAIL_DOMAIN } from './config.js';
 
-export const TABLES = ['profiles', 'contacts', 'categories', 'projects', 'budget_codes', 'authorizations', 'milestones', 'tasks', 'meetings', 'meeting_notes', 'nhs_imports', 'merkava_requests'];
+export const TABLES = ['profiles', 'contacts', 'categories', 'projects', 'budget_codes', 'authorizations', 'milestones', 'tasks', 'meetings', 'meeting_notes', 'nhs_imports', 'merkava_requests', 'personal_tasks'];
 
 function supabaseBackend() {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -111,7 +111,7 @@ function removeLocal(table, id) {
 
 export async function loadAll() {
   // טבלה שנכשלה בטעינה (למשל טבלה חדשה שעוד לא קיימת) לא מפילה את כל המערכת
-  const OPTIONAL = ['nhs_imports', 'merkava_requests'];
+  const OPTIONAL = ['nhs_imports', 'merkava_requests', 'personal_tasks'];
   const results = await Promise.all(TABLES.map((t) => backend.select(t).catch((e) => { if (OPTIONAL.includes(t)) { console.warn(t, e); return []; } throw e; })));
   TABLES.forEach((t, i) => { store.data[t] = results[i]; });
   store.me = get('profiles', store.userId);

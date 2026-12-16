@@ -2,6 +2,7 @@
 import { rows, backend, loadAll, store, canViewMerkava } from '../api.js';
 import { esc, fmtMoney, fmtDate } from '../util.js';
 import { icon, toast, toastErr, modal } from '../ui.js';
+import { projLabel } from '../model.js';
 
 export const ACTIVE = ['התחיבות מאושרת', 'בבדיקת חשבות', 'הועבר לאישור התחיבות', 'שונתה בוועדה'];
 const REJECT = ['בוטלה לפני דיון', 'נדחתה על הסף'];
@@ -271,8 +272,8 @@ function linkModal(reqNo, done) {
     title: `קישור בקשה ${r.req_no} לפרויקט`,
     body: `<p class="muted">${esc(r.purpose || '')}<br>${esc(r.ministry || '')} · אושר ${fmtMoney(r.approved)} · שולם ${fmtMoney(r.paid)}</p>
       <label>פרויקט<select id="lkP"><option value="">— בחירה —</option>
-        ${sugg.length ? `<optgroup label="מוצעים">${sugg.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>` : ''}
-        <optgroup label="כל הפרויקטים">${projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup></select></label>
+        ${sugg.length ? `<optgroup label="מוצעים">${sugg.map((p) => `<option value="${p.id}">${esc(projLabel(p))}</option>`).join('')}</optgroup>` : ''}
+        <optgroup label="כל הפרויקטים">${projects.map((p) => `<option value="${p.id}">${esc(projLabel(p))}</option>`).join('')}</optgroup></select></label>
       <label>הרשאה בפרויקט<select id="lkA" disabled><option value="">— קודם בוחרים פרויקט —</option></select></label>
       <p class="muted small">בהעלאות הבאות של פלט מרכב"ה ההרשאה תתעדכן לבד: סכום מאושר, שולם, תוקף ומצב אישור.</p>
       <div class="form-actions"><button class="btn btn-primary" id="lkOk">${icon('check', 16)} קישור</button></div>`,
