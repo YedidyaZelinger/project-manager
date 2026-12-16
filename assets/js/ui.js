@@ -399,42 +399,89 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-// ===== רשימת בחירה עם חיפוש (לרשימות פרויקטים): מסמנים <select data-projsel> והחיפוש נוסף אוטומטית =====
+// ===== רשימת בחירה עם חיפוש בראש הרשימה הנפתחת (לרשימות פרויקטים): מסמנים <select data-projsel> =====
+// ה-select המקורי נשאר (מוסתר) ומחזיק את הערך – כך טפסים, סינונים ואירועי change ממשיכים לעבוד כרגיל
 const norm = (x) => String(x || '').toLowerCase().replace(/["'״׳\s]+/g, ' ').trim();
+let ssOpen = null;
+function ssClose() { if (ssOpen) { ssOpen.pop.remove(); ssOpen.btn.setAttribute('aria-expanded', 'false'); ssOpen = null; } }
 export function searchableSelect(sel) {
   if (sel.dataset.ss) return;
   sel.dataset.ss = '1';
-  const orig = [...sel.children].map((n) => n.cloneNode(true));
   const wrap = document.createElement('div');
   wrap.className = 'ss-wrap';
-  const q = document.createElement('input');
-  q.type = 'search'; q.className = 'ss-q';
-  q.placeholder = sel.dataset.ssPh || 'חיפוש פרויקט / תב״ר…';
-  q.setAttribute('aria-label', 'חיפוש ברשימה');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'ss-btn'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
   sel.parentNode.insertBefore(wrap, sel);
-  wrap.appendChild(q); wrap.appendChild(sel);
-  const matches = (opt, t) => !opt.value || opt.value === 'all' || norm(opt.textContent).includes(t);
-  q.addEventListener('input', () => {
-    const t = norm(q.value); const cur = sel.value;
-    sel.innerHTML = '';
-    let n = 0;
-    for (const node of orig) {
-      if (node.tagName === 'OPTGROUP') {
-        const kids = [...node.children].filter((o) => !t || matches(o, t) || o.value === cur);
-        if (!kids.length) continue;
-        const g = node.cloneNode(false); kids.forEach((o) => { g.appendChild(o.cloneNode(true)); if (o.value) n++; }); sel.appendChild(g);
-      } else if (!t || matches(node, t) || node.value === cur) { sel.appendChild(node.cloneNode(true)); if (node.value) n++; }
-    }
-    sel.value = cur;
-    q.classList.toggle('none', !!t && n === 0);
-    // תוצאה אחת בלבד – בוחרים אותה אוטומטית
-    if (t && n === 1 && !cur) { const only = [...sel.querySelectorAll('option')].find((o) => o.value && o.value !== 'all'); if (only) { sel.value = only.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } }
-  });
-  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  wrap.appendChild(btn); wrap.appendChild(sel);
+  sel.classList.add('ss-native'); sel.tabIndex = -1;
+  const paint = () => {
+    const o = sel.options[sel.selectedIndex];
+    btn.innerHTML = `<span class="ss-val ${o && o.value ? '' : 'ph'}">${esc(o ? o.textContent : '')}</span><span class="ss-caret">▾</span>`;
+    btn.disabled = sel.disabled;
+  };
+  paint();
+  sel.addEventListener('change', paint);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (ssOpen && ssOpen.sel === sel) { ssClose(); return; } open(); });
+
+  function open() {
+    ssClose();
+    const pop = document.createElement('div');
+    pop.className = 'ss-pop'; pop.setAttribute('role', 'listbox');
+    pop.innerHTML = `<div class="ss-search">${icon('search', 15)}<input type="search" placeholder="${esc(sel.dataset.ssPh || 'חיפוש פרויקט / מספר תב״ר…')}" aria-label="חיפוש ברשימה"></div><div class="ss-list"></div>`;
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    const w = Math.max(r.width, Math.min(420, window.innerWidth - 16));
+    const right = Math.max(8, window.innerWidth - r.right);
+    pop.style.width = w + 'px';
+    pop.style.right = Math.min(right, window.innerWidth - w - 8) + 'px';
+    const below = window.innerHeight - r.bottom;
+    if (below < 280 && r.top > below) { pop.style.bottom = (window.innerHeight - r.top + 4) + 'px'; pop.style.maxHeight = Math.min(380, r.top - 12) + 'px'; }
+    else { pop.style.top = (r.bottom + 4) + 'px'; pop.style.maxHeight = Math.min(380, below - 12) + 'px'; }
+    const q = pop.querySelector('input'); const list = pop.querySelector('.ss-list');
+    let active = -1;
+    const items = () => [...list.querySelectorAll('.ss-opt')];
+    const setActive = (i) => { const it = items(); if (!it.length) return; active = (i + it.length) % it.length; it.forEach((x, k) => x.classList.toggle('act', k === active)); it[active].scrollIntoView({ block: 'nearest' }); };
+    const render = () => {
+      const t = norm(q.value); let html = ''; let n = 0;
+      const opt = (o) => {
+        if (t && (!o.value || o.value === 'all' || !norm(o.textContent).includes(t))) return '';
+        n++;
+        return `<div class="ss-opt ${o.value === sel.value ? 'sel' : ''} ${o.value ? '' : 'ph'}" role="option" data-v="${esc(o.value)}">${esc(o.textContent)}</div>`;
+      };
+      for (const node of sel.children) {
+        if (node.tagName === 'OPTGROUP') { const inner = [...node.children].map(opt).join(''); if (inner) html += `<div class="ss-grp">${esc(node.label)}</div>${inner}`; }
+        else html += opt(node);
+      }
+      list.innerHTML = html || '<div class="ss-none">לא נמצא פרויקט מתאים</div>';
+      active = -1;
+      if (t) setActive(items().findIndex((x) => x.dataset.v));
+      else { const k = items().findIndex((x) => x.classList.contains('sel')); if (k >= 0) { active = k; items()[k].scrollIntoView({ block: 'nearest' }); } }
+    };
+    const pick = (v) => { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } paint(); ssClose(); btn.focus(); };
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => { const o = e.target.closest('.ss-opt'); if (o) pick(o.dataset.v); });
+    q.addEventListener('input', render);
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); const it = items()[active]; if (it) pick(it.dataset.v); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssClose(); btn.focus(); }
+    });
+    render();
+    ssOpen = { pop, btn, sel };
+    btn.setAttribute('aria-expanded', 'true');
+    q.focus();
+  }
 }
 if (typeof document !== 'undefined' && !window.__ssObs) {
-  const scan = () => document.querySelectorAll('select[data-projsel]:not([data-ss])').forEach(searchableSelect);
+  const scan = () => {
+    document.querySelectorAll('select[data-projsel]:not([data-ss])').forEach(searchableSelect);
+    if (ssOpen && !document.body.contains(ssOpen.btn)) ssClose();
+  };
   window.__ssObs = new MutationObserver(scan);
   const start = () => { window.__ssObs.observe(document.body, { childList: true, subtree: true }); scan(); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  document.addEventListener('mousedown', (e) => { if (ssOpen && !ssOpen.pop.contains(e.target) && !ssOpen.btn.contains(e.target)) ssClose(); });
+  window.addEventListener('resize', ssClose);
+  document.addEventListener('scroll', (e) => { if (ssOpen && !ssOpen.pop.contains(e.target)) ssClose(); }, true);
 }
