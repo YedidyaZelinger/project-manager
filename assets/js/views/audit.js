@@ -13,7 +13,7 @@ const TABLE_PLURAL = {
 };
 const ACTION = { INSERT: { t: 'הוספה', v: 'הוסיף/ה', cls: 'ins' }, UPDATE: { t: 'עדכון', v: 'עדכן/ה', cls: 'upd' }, DELETE: { t: 'מחיקה', v: 'מחק/ה', cls: 'del' } };
 const IGNORE = new Set(['updated_at', 'last_seen_at', 'created_at', 'completed_at', 'nhs_synced_at', 'id']);
-const FIELD = {
+export const FIELD = {
   name: 'שם', title: 'כותרת', description: 'תיאור', notes: 'הערות', status: 'סטטוס', health: 'מצב', manager_contact_id: 'מנהל',
   open_date: 'תאריך פתיחה', category_ids: 'קטגוריות', team_ids: 'צוות', plenary_status: 'אישור מליאה', plenary_date: 'תאריך אישור מליאה',
   supervisor_status: 'אישור ממונה', supervisor_date: 'תאריך אישור ממונה', plenary_approved: 'אישור מליאה', supervisor_approved: 'אישור ממונה',

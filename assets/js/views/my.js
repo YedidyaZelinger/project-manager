@@ -4,6 +4,7 @@ import { esc, fmtDate, todayISO, TASK_STATUS, HEALTH, isTaskOverdue, daysFromTod
 import { icon, inlineInput as ii, mapOpts, toast, toastErr, confirmBox } from '../ui.js';
 import { taskForm } from './sections.js';
 import { helpCards } from './help.js';
+import { pulseHtml, loadPulse } from './pulse.js';
 
 const myContactIds = () => rows('contacts').filter((c) => c.user_id === store.userId).map((c) => c.id);
 // משימה שלי – מותר לי לעדכן אותה גם בלי הרשאת עריכה לפרויקט
@@ -12,6 +13,7 @@ export const canEditTask = (t) => canEditProject(get('projects', t.project_id)) 
 const HE_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
 export function renderMy(el) {
+  loadPulse();
   const me = store.me || {};
   const mine = myContactIds();
   const first = String(me.full_name || '').split(' ')[0];
@@ -19,7 +21,7 @@ export function renderMy(el) {
   const greet = now.getHours() < 12 ? 'בוקר טוב' : now.getHours() < 17 ? 'צהריים טובים' : 'ערב טוב';
 
   if (!mine.length) {
-    el.innerHTML = `<div class="my-head"><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="muted">יום ${HE_DAYS[now.getDay()]}, ${fmtDate(todayISO())}</div></div>
+    el.innerHTML = `<div class="my-head"><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="muted">יום ${HE_DAYS[now.getDay()]}, ${fmtDate(todayISO())}</div></div>${pulseHtml()}
       <div class="card"><p>${icon('alert', 16)} המשתמש שלך עדיין לא מקושר לאיש קשר ברשימת אנשי הקשר, ולכן אין משימות שמשויכות אליך.</p>
       <p class="muted">${isAdmin() ? 'אפשר לקשר בהגדרות ← אנשי קשר ואחראים: בעריכת איש הקשר בוחרים את המשתמש.' : 'מנהל המערכת יכול לקשר אותך בהגדרות ← אנשי קשר ואחראים.'}</p>
       <a class="btn" href="#/dashboard">לדשבורד</a></div>${personalCard()}<div class="my-help-row">${helpCards()}</div>`;
@@ -48,6 +50,7 @@ export function renderMy(el) {
   el.innerHTML = `<div class="my">
     <div class="my-head"><div><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="muted">יום ${HE_DAYS[now.getDay()]}, ${fmtDate(todayISO())}</div></div>
       <button class="btn btn-primary" data-act="my-new">${icon('plus', 16)} משימה חדשה</button></div>
+    ${pulseHtml()}
     <div class="my-stats">
       <div><b>${open.length}</b><span>משימות פתוחות</span></div>
       <div class="${late.length ? 'bad' : ''}"><b>${late.length}</b><span>באיחור</span></div>
