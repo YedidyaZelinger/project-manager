@@ -863,3 +863,5 @@ tr.mk-focus td { background: #fef9c3 !important; }
 .au-undo1{flex:none;padding:2px 8px;font-size:12px}
 .au-color{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;border:1px solid #cbd5e1}
 @media (max-width:860px){ .au-when{min-width:0;width:100%} .au-undo{margin-inline-start:0} }
+
+.join-mail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}

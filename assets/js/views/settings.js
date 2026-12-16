@@ -76,6 +76,7 @@ function joinBox(pending) {
     <div class="join-link"><b>${icon('users', 16)} קישור הצטרפות</b>
       <span class="muted small">שולחים את הקישור למי שצריך גישה. הוא ממלא פרטים, והבקשה מופיעה כאן לאישור.</span>
       <div class="copy-row"><input class="inl ltr-cell" readonly value="${esc(joinUrl())}" id="joinUrl"><button class="btn btn-sm" data-act="copy-join">${icon('copy', 14)} העתקה</button></div>
+      <span class="muted small join-mail">${icon('bell', 14)} על כל בקשה חדשה נשלחת התראה למייל של מנהל המערכת. <button class="linkish" data-act="test-mail">שליחת מייל בדיקה</button></span>
     </div>
     ${pending.length ? `<h3>בקשות הצטרפות ממתינות (${pending.length})</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>שם מלא</th><th>תפקיד</th><th>טלפון</th><th>מייל</th><th>שם משתמש</th><th>התקבלה</th><th></th></tr></thead><tbody>
@@ -211,6 +212,10 @@ async function handle(e, tab, el) {
         const inp = document.getElementById('joinUrl');
         try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand('copy'); }
         toast('הקישור הועתק');
+        break;
+      }
+      case 'test-mail': {
+        try { await backend.fn('test_notify', {}); toast('מייל בדיקה נשלח – בדקו את תיבת הדואר (וגם בספאם)'); } catch (err) { toastErr(err); }
         break;
       }
       case 'approve-user': {

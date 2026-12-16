@@ -24,6 +24,33 @@ const pickNhs = (o: any) => {
 };
 const num = (v: unknown) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
 
+// התראה במייל למנהל על בקשת הצטרפות חדשה (Resend). אם אין מפתח – לא שולחים, וההצטרפות ממשיכה כרגיל
+const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+async function notifyJoin(req: Request, p: { full_name: string; job_title: string; phone: string; email: string; username: string }, subjectPrefix = "בקשת הצטרפות חדשה"): Promise<string | null> {
+  const key = Deno.env.get("RESEND_API_KEY")?.trim(), to = Deno.env.get("NOTIFY_EMAIL")?.trim();
+  if (!key || !to) return "התראות מייל לא הוגדרו (חסר RESEND_API_KEY או NOTIFY_EMAIL)";
+  const origin = req.headers.get("origin") || "";
+  const appUrl = /^https:\/\/[a-z0-9.-]+$/i.test(origin) ? origin : (Deno.env.get("APP_URL") || "");
+  const link = appUrl ? `${appUrl}/#/settings/users` : "";
+  const row = (k: string, v: string) => v ? `<tr><td style="padding:4px 0 4px 16px;color:#64748b">${k}</td><td style="padding:4px 0"><b>${escH(v)}</b></td></tr>` : "";
+  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a">
+    <h2 style="color:#1e3a8a;margin:0 0 8px">בקשת הצטרפות חדשה למערכת ניהול הפרויקטים</h2>
+    <table>${row("שם", p.full_name)}${row("תפקיד", p.job_title)}${row("טלפון", p.phone)}${row("מייל", p.email)}${row("שם משתמש", p.username)}</table>
+    ${link ? `<p style="margin-top:18px"><a href="${link}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">לאישור הבקשה במערכת</a></p>` : ""}
+    <p style="color:#64748b;font-size:13px">הבקשה ממתינה בהגדרות ← משתמשים והרשאות. אם אינך מכיר את הפונה – אפשר לדחות אותה.</p></div>`;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", signal: ctl.signal,
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: Deno.env.get("NOTIFY_FROM") || "ניהול פרויקטים <onboarding@resend.dev>", to: to.split(",").map((x) => x.trim()).filter(Boolean), subject: `${subjectPrefix}: ${p.full_name}`, html }),
+    });
+    clearTimeout(t);
+    if (!r.ok) { const txt = await r.text(); console.error("notify failed", r.status, txt); return `Resend ${r.status}: ${txt.slice(0, 300)}`; }
+    return null;
+  } catch (e) { console.error("notify error", e); return String(e); }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -76,6 +103,7 @@ Deno.serve(async (req: Request) => {
       const { count: pendingCount } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("pending", true);
       if ((pendingCount ?? 0) >= 50) throw new Error("יש כרגע יותר מדי בקשות ממתינות. נא לפנות למנהל המערכת");
       await createUser({ username: body.username, password: body.password, full_name, email, phone, job_title, role: "viewer", active: false, must_change: false, pending: true });
+      await notifyJoin(req, { full_name, job_title, phone, email, username: String(body.username || "").trim().toLowerCase() });
       return json({ ok: true });
     }
 
@@ -206,6 +234,11 @@ Deno.serve(async (req: Request) => {
 
     if (me.role !== "admin") return json({ error: "פעולה זו מותרת למנהל מערכת בלבד" }, 403);
 
+    if (action === "test_notify") {
+      const err = await notifyJoin(req, { full_name: "ישראל ישראלי (לדוגמה)", job_title: "מייל בדיקה", phone: "050-0000000", email: "", username: "test.user" }, "בדיקה – בקשת הצטרפות");
+      if (err) throw new Error("שליחת מייל הבדיקה נכשלה: " + err);
+      return json({ ok: true });
+    }
     if (action === "create") {
       const id = await createUser(body);
       return json({ id });
