@@ -52,8 +52,8 @@ export function renderDashboard(el) {
   <div class="grid-2">
     <div class="card">
       <h2>${icon('alert')} הרשאות שפג תוקפן או עומד לפוג</h2>
-      ${expiring.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>פרויקט</th><th>מקור</th><th>סכום</th><th>תוקף</th><th></th></tr></thead><tbody>
-      ${expiring.slice(0, 10).map(({ a, x }) => `<tr><td><a href="#/project/${a.project_id}/budget">${esc(get('projects', a.project_id)?.name)}</a></td><td>${esc(a.source)}</td><td>${fmtMoney(a.amount)}</td><td>${fmtDate(a.expiry_date)}</td><td><span class="pill ${x.level === 'red' ? 'st-red' : 'st-yellow'}">${esc(x.label)}</span></td></tr>`).join('')}
+      ${expiring.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>פרויקט</th><th>מקור</th><th>סכום</th><th>תוקף</th></tr></thead><tbody>
+      ${expiring.slice(0, 10).map(({ a, x }) => `<tr><td><a href="#/project/${a.project_id}/budget">${esc(get('projects', a.project_id)?.name)}</a></td><td>${esc(a.source)}</td><td>${fmtMoney(a.amount)}</td><td class="exp-cell">${fmtDate(a.expiry_date)}<br><span class="pill ${x.level === 'red' ? 'st-red' : 'st-yellow'}">${esc(x.label)}</span></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">אין הרשאות שפג תוקפן או שיפוג ב-90 הימים הקרובים.</p>'}
     </div>
     <div class="card">

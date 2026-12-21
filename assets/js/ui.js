@@ -362,11 +362,15 @@ export function inlineInput(table, row, field, { kind = 'text', options = null, 
     return `<select ${attrs}>${kind === 'select-null' || kind === 'select' ? `<option value="">${esc(emptyLabel)}</option>` : ''}${options.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v ?? '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   }
   if (kind === 'bool') return `<input type="checkbox" ${attrs} ${v ? 'checked' : ''}>`;
-  if (kind === 'money') return `<span class="money-in"><input type="text" inputmode="decimal" data-money ${attrs} value="${esc(fmtAmount(v ?? 0))}"><span class="cur">ש״ח</span></span>`;
+  if (kind === 'money') { const t = fmtAmount(v ?? 0); return `<span class="money-in"><input type="text" inputmode="decimal" data-money ${attrs} value="${esc(t)}" style="width:${Math.max(6, t.length + 1)}ch"><span class="cur">ש״ח</span></span>`; }
   if (kind === 'textarea') return `<textarea ${attrs} rows="${rows}" placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
+  // טקסט חופשי: שדה שגדל לפי התוכן (נשבר לשורות) במקום להיחתך – חוץ משדות קוד/מספרים קצרים
+  if (kind === 'text' && !/\b(code-in|ltr|num-sm)\b/.test(cls)) return `<textarea rows="1" ${attrs.replace('class="inl ', 'class="inl autogrow ')} placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   const type = kind === 'number' || kind === 'progress' ? 'number' : kind === 'date' ? 'date' : kind === 'time' ? 'time' : 'text';
   const extra = kind === 'progress' ? 'min="0" max="100" step="5" inputmode="numeric"' : type === 'number' ? 'step="any" inputmode="decimal"' : '';
-  return `<input type="${type}" ${attrs} value="${esc(v ?? '')}" placeholder="${esc(placeholder)}" ${extra}>`;
+  // שדות קוד/מספר קצרים (מס׳ מרכב״ה, תקנה, תב״ר): רוחב לפי התוכן כדי שלא ייחתכו
+  const fit = type === 'text' && /\b(code-in|ltr)\b/.test(cls) ? ` style="width:${Math.max(7, String(v ?? '').length + 2)}ch"` : '';
+  return `<input type="${type}" ${attrs} value="${esc(v ?? '')}" placeholder="${esc(placeholder)}" ${extra}${fit}>`;
 }
 
 export function wireInlineSave(root = document) {
@@ -506,10 +510,22 @@ if (typeof document !== 'undefined' && !window.__moneyFmt) {
     if (dot >= 0) clean = clean.slice(0, dot + 1) + clean.slice(dot + 1).replace(/\./g, '').slice(0, 2);
     const [intPart, dec] = clean.split('.');
     const formatted = (intPart ? Number(intPart).toLocaleString('en-US') : (dec !== undefined ? '0' : '')) + (dec !== undefined ? '.' + dec : '');
+    if (el.closest('.tbl')) el.style.width = Math.max(6, formatted.length + 1) + 'ch';
     if (formatted === raw) return;
     el.value = formatted;
     let pos = 0, seen = 0;
     while (pos < formatted.length && seen < digitsBefore) { if (/[\d.]/.test(formatted[pos])) seen++; pos++; }
     try { el.setSelectionRange(pos, pos); } catch { /* */ }
   });
+}
+
+// שדות טקסט שגדלים לפי התוכן: Enter שומר (לא שורה חדשה), הגובה מותאם לתוכן
+function growTA(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+if (typeof document !== 'undefined' && !window.__autoGrow) {
+  window.__autoGrow = true;
+  const scanTA = () => document.querySelectorAll('textarea.autogrow:not([data-g])').forEach((t) => { t.dataset.g = '1'; requestAnimationFrame(() => growTA(t)); });
+  new MutationObserver(scanTA).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('input', (e) => { if (e.target.matches?.('textarea.autogrow')) growTA(e.target); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('textarea.autogrow')) { e.preventDefault(); e.target.blur(); } });
+  window.addEventListener('resize', () => document.querySelectorAll('textarea.autogrow').forEach(growTA));
 }

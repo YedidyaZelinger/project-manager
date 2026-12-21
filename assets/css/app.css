@@ -959,7 +959,78 @@ tr.mk-focus td { background: #fef9c3 !important; }
 /* שדות סכום עם פסיקים וש״ח */
 .money-in{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .money-in input{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;min-width:0}
-.money-in .inl{width:118px}
+.money-in .inl{min-width:0;padding-left:4px;padding-right:6px}
 .field .money-in{display:flex}
 .field .money-in input{flex:1}
 .money-in .cur{color:var(--muted);font-size:13px;font-weight:600}
+
+/* ===== תיקוני פריסה: תוכן שלא יוצא מגבולות העמודות והקופסאות ===== */
+/* טבלאות: עמודות לא נמחצות למילה-בשורה; טבלה רחבה נגללת בתוך הכרטיס ולא שוברת את הדף */
+.tbl td{min-width:56px;overflow-wrap:break-word}
+.tbl td:first-child{min-width:130px}
+.tbl td.c,.tbl th.c{min-width:0}
+.tbl td.num,.tbl td.nowrap,.tbl td:has(> .money-in),.tbl td:has(> input[type=date]),.tbl td:has(> .pill),.tbl td .pill,.tbl td .exp{white-space:nowrap}
+.tbl td:has(> input[type=date]){min-width:138px}
+.tbl .inl[type=date]{min-width:128px}
+.tbl td > .inl:not([type=date]):not([type=checkbox]){min-width:90px}
+.tbl-wrap{max-width:100%}
+.card{min-width:0}
+.card > .tbl-wrap{margin-left:-6px;margin-right:-6px;padding-left:6px;padding-right:6px}
+/* סכום בטבלה: המספר וש״ח צמודים */
+.tbl .money-in{gap:3px}
+.tbl .money-in .cur{font-size:12px}
+/* טקסט ארוך בכרטיסים ובכותרות נשבר בתוך הכרטיס */
+h1,h2,h3,.proj-card b,.my-title,.act-ph a,.award b{overflow-wrap:anywhere}
+.proj-card,.my-task,.award,.act-proj,.au-item,.kpi{min-width:0}
+.kpi-v{overflow-wrap:anywhere}
+/* מסך פרויקטים בטלפון: שורת הכלים לא מרחיבה את הדף */
+.pv-bar > *{min-width:0;max-width:100%}
+/* אישורי מליאה/ממונה: נשברים לשורות בטלפון */
+.apv-item{flex-wrap:wrap;max-width:100%;min-width:0}
+@media (max-width:860px){
+  .apv-edit{flex-direction:column}
+  .apv-item{width:100%}
+  .tbl td:first-child{min-width:120px}
+  .tbl{font-size:13.5px}
+  .page-head{flex-wrap:wrap;gap:8px}
+  .page-head h1{min-width:0}
+}
+textarea.inl.autogrow{resize:none;overflow:hidden;line-height:1.4;display:block;min-height:34px;font:inherit;font-size:14px}
+.tbl .money-in input{text-align:left}
+textarea.inl{border-color:transparent;background:transparent}
+textarea.inl:hover:not(:disabled){border-color:var(--line2);background:#fff}
+textarea.inl:focus{border-color:var(--pri2);background:#fff}
+.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:130px}
+.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:170px}
+.tbl th{white-space:normal;min-width:48px}
+.exp-cell{display:table-cell}
+.exp-cell > .pill{display:inline-block;margin-top:4px;font-size:11.5px}
+.auth-tbl td{padding-left:3px;padding-right:3px}
+.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:112px}
+.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:140px}
+.auth-tbl .inl{padding-left:5px;padding-right:5px}
+.auth-tbl .inl[type=date]{min-width:118px}
+.auth-tbl td:has(> input[type=date]),.auth-tbl .exp-cell{min-width:124px}
+.tbl td.c{min-width:36px}
+/* טבלאות: עמודות טקסט לא נמחצות – אם אין מקום, הטבלה נגללת הצידה בתוך הכרטיס */
+.tbl td{min-width:96px}
+.tbl td.c,.tbl td:has(> input[type=checkbox]),.tbl td:has(> .icon-btn:only-child),.tbl td:empty{min-width:36px}
+.tbl td.num{min-width:88px}
+@media (max-width:860px){
+  .tbl td{min-width:104px}
+  .tbl td:first-child{min-width:150px}
+  .tbl td.c,.tbl td:has(> input[type=checkbox]),.tbl td:has(> .icon-btn:only-child),.tbl td:empty{min-width:36px}
+  .tbl-wrap{position:relative}
+}
+/* רמז לגלילה הצידה בטבלאות רחבות בטלפון */
+@media (max-width:860px){ .tbl-wrap{background:linear-gradient(to right,rgba(15,23,42,.08),transparent 14px) left/14px 100% no-repeat local, linear-gradient(to right,rgba(15,23,42,.10),transparent 14px) left/14px 100% no-repeat scroll} }
+/* שדות שלא קיבלו עיצוב אחיד */
+.ptask-add input,.mk-filters select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--ink)}
+.ptask-add input:focus,.mk-filters select:focus{outline:none;border-color:var(--pri2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.mk-filters select{max-width:100%}
+@media (max-width:860px){
+  .pulse-head h2 .muted{display:block;font-weight:400;margin-top:2px}
+  .ptask-add input[name=title]{min-width:0;width:100%;flex-basis:100%}
+  .mk-filters label{display:flex;align-items:center;gap:6px;width:100%}
+  .mk-filters label select{flex:1}
+}

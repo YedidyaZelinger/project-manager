@@ -46,7 +46,7 @@ export function budgetSection(p, { compact = false } = {}) {
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
   if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
-    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף</th><th>סטטוס</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
+    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף ומצב</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
@@ -56,8 +56,7 @@ export function budgetSection(p, { compact = false } = {}) {
         <td>${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount_received', { kind: 'money', editable: ed })}</td>
-        <td>${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}</td>
-        <td><span class="pill ${st.cls}">${esc(st.label)}</span></td>
+        <td class="exp-cell">${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}<span class="pill ${st.cls}">${esc(st.label)}</span></td>
         ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
       </tr>`;
     }).join('')}</tbody></table></div>
