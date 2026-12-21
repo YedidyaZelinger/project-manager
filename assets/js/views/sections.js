@@ -46,18 +46,18 @@ export function budgetSection(p, { compact = false } = {}) {
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
   if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
-    <thead><tr><th>${compact ? 'מקור ההרשאה' : 'מקור ההרשאה ותיאור'}</th>${compact ? '' : '<th>מרכב״ה / פורטל ספקים · תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף ומצב</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
+    <thead><tr><th>${compact ? 'מקור ההרשאה' : 'מקור ההרשאה ותיאור'}</th>${compact ? '' : '<th class="shrink">מס׳ בקשה במרכב״ה</th>'}<th class="shrink c">אושר</th><th class="shrink n">סכום</th><th class="shrink n">דווח</th><th class="shrink n">התקבל</th><th class="shrink">תוקף ומצב</th>${ed && !compact ? '<th class="shrink"></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td class="src-cell">${ii('authorizations', a, 'source', { editable: ed, cls: 'src-in' })}${compact ? '' : ii('authorizations', a, 'description', { editable: ed, cls: 'desc-in', placeholder: 'תיאור' })}</td>
-        ${compact ? '' : `<td class="mk-cell"><div class="mk-line"><span class="mk-lbl">מרכב״ה</span>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in', placeholder: '—' })}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="${a.merkava_number ? 'החלפת הבקשה המקושרת' : 'בחירה מתוך בקשות מרכב״ה'}">${icon('search', 12)}${a.merkava_number ? '' : ' בחירה'}</button>` : ''}</div>${mkBadge(a)}<div class="mk-line"><span class="mk-lbl">תקנה</span>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr reg-in', placeholder: '—' })}</div></td>`}
-        <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
-        <td>${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
-        <td>${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>
-        <td>${ii('authorizations', a, 'amount_received', { kind: 'money', editable: ed })}</td>
-        <td class="exp-cell">${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}<span class="pill ${st.cls}">${esc(st.label)}</span></td>
-        ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
+        ${compact ? '' : `<td class="mk-cell shrink"><div class="mk-num">${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in', placeholder: '—' })}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="${a.merkava_number ? 'החלפת הבקשה המקושרת' : 'בחירה מתוך בקשות מרכב״ה'}">${icon('search', 12)}${a.merkava_number ? '' : ' בחירה'}</button>` : ''}</div>${mkBadge(a)}</td>`}
+        <td class="c shrink">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
+        <td class="n shrink">${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
+        <td class="n shrink">${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>
+        <td class="n shrink">${ii('authorizations', a, 'amount_received', { kind: 'money', editable: ed })}</td>
+        <td class="exp-cell shrink">${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}<span class="pill ${st.cls}">${esc(st.label)}</span></td>
+        ${ed && !compact ? `<td class="shrink"><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
       </tr>`;
     }).join('')}</tbody></table></div>
     ${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
@@ -70,7 +70,8 @@ function mkBadge(a) {
   if (!r) return a.merkava_number ? '' : '';
   const d = daysLeft(r.expiry);
   const warn = d !== null && d <= 90 && Number(r.approved) > Number(r.paid);
-  return `<div class="mk-badge"><a href="#/merkava/${encodeURIComponent(r.req_no)}" title="פתיחה במסך מיצוי תקציבים" class="pill ${ACTIVE.includes(r.status) ? 'st-green' : 'st-amber'}" title="מצב במרכב״ה">${esc(r.status || '')}</a>${r.expiry ? ` <span class="days ${d < 0 ? 'd-bad' : warn ? 'd-warn' : ''}">תוקף ${fmtDate(r.expiry)}</span>` : ''}</div>`;
+  const tip = `מצב במרכב״ה: ${r.status || ''}${r.expiry ? ` · תוקף במרכב״ה ${fmtDate(r.expiry)}` : ''} – לחיצה פותחת את הבקשה`;
+  return `<div class="mk-badge"><a href="#/merkava/${encodeURIComponent(r.req_no)}" title="${esc(tip)}" class="pill ${d !== null && d < 0 ? 'st-red' : warn ? 'st-amber' : ACTIVE.includes(r.status) ? 'st-green' : 'st-amber'}">${esc(r.status || '')}</a></div>`;
 }
 
 // ===== ביצוע לפי הנהלת חשבונות (לפי תב"ר) =====
@@ -85,22 +86,22 @@ export function nhsSection(p, { compact = false } = {}) {
   return `<div class="nhs">
     <h3>ביצוע לפי הנהלת החשבונות <span class="muted small">(דוח מ-${fmtDate(synced)})</span></h3>
     ${rows.length ? `<div class="tbl-wrap"><table class="tbl nhs-tbl">
-      <thead><tr><th>תב״ר</th>${compact ? '' : '<th>שם בהנה״ח</th>'}<th>מצב</th><th>תקציב</th><th>הכנסות בפועל</th><th>הוצאות בפועל</th>${compact ? '' : '<th>שריון</th>'}<th>יתרה</th></tr></thead>
+      <thead><tr><th class="shrink">תב״ר</th>${compact ? '' : '<th>שם בהנה״ח</th>'}<th class="shrink">מצב</th><th class="shrink n">תקציב</th><th class="shrink n">הכנסות בפועל</th><th class="shrink n">הוצאות בפועל</th>${compact ? '' : '<th class="shrink n">שריון</th>'}<th class="shrink n">יתרה</th></tr></thead>
       <tbody>${rows.map((c) => {
         const [lbl, cls] = NHS_STATUS[c.nhs_status] || ['', ''];
         const lines = Array.isArray(c.income_lines) ? c.income_lines : [];
         return `<tr>
-          <td class="ltr-cell"><b>${esc(c.code)}</b></td>
-          ${compact ? '' : `<td>${esc(c.nhs_name || '')}${lines.length > 1 ? `<div class="nhs-lines">${lines.map((l) => `<div><span class="nl-n">${esc(l.name)}</span><span class="nl-a">${fmtMoney(l.actual)} מתוך ${fmtMoney(l.budget)}</span></div>`).join('')}</div>` : ''}</td>`}
-          <td><span class="pill ${cls}">${lbl}</span></td>
-          <td class="num">${fmtMoney(c.income_budget)}</td>
-          <td class="num">${fmtMoney(c.income_actual)}<small class="muted"> ${pct(c.income_actual, c.income_budget)}%</small></td>
-          <td class="num">${fmtMoney(c.expense_actual)}</td>
-          ${compact ? '' : `<td class="num">${fmtMoney(c.reserved)}</td>`}
-          <td class="num ${Number(c.balance) < 0 ? 'neg' : ''}">${fmtMoney(c.balance)}</td>
+          <td class="shrink"><b class="ltr-inline">${esc(c.code)}</b></td>
+          ${compact ? '' : `<td>${esc(c.nhs_name || '')}${lines.length > 1 ? `<ul class="nhs-lines">${lines.map((l) => `<li><span class="nl-n">${esc(l.name)}</span><span class="nl-a">${fmtMoney(l.actual)} מתוך ${fmtMoney(l.budget)}</span></li>`).join('')}</ul>` : ''}</td>`}
+          <td class="shrink"><span class="pill ${cls}">${lbl}</span></td>
+          <td class="n shrink">${fmtMoney(c.income_budget)}</td>
+          <td class="n shrink">${fmtMoney(c.income_actual)}<small class="muted pct">${pct(c.income_actual, c.income_budget)}%</small></td>
+          <td class="n shrink">${fmtMoney(c.expense_actual)}</td>
+          ${compact ? '' : `<td class="n shrink">${fmtMoney(c.reserved)}</td>`}
+          <td class="n shrink ${Number(c.balance) < 0 ? 'neg' : ''}">${fmtMoney(c.balance)}</td>
         </tr>`;
       }).join('')}</tbody>
-      ${rows.length > 1 ? `<tfoot><tr><td>סה״כ</td>${compact ? '' : '<td></td>'}<td></td><td class="num">${fmtMoney(sum('income_budget'))}</td><td class="num">${fmtMoney(sum('income_actual'))}</td><td class="num">${fmtMoney(sum('expense_actual'))}</td>${compact ? '' : `<td class="num">${fmtMoney(sum('reserved'))}</td>`}<td class="num ${sum('balance') < 0 ? 'neg' : ''}">${fmtMoney(sum('balance'))}</td></tr></tfoot>` : ''}
+      ${rows.length > 1 ? `<tfoot><tr><td>סה״כ</td>${compact ? '' : '<td></td>'}<td></td><td class="n shrink">${fmtMoney(sum('income_budget'))}</td><td class="n shrink">${fmtMoney(sum('income_actual'))}</td><td class="n shrink">${fmtMoney(sum('expense_actual'))}</td>${compact ? '' : `<td class="n shrink">${fmtMoney(sum('reserved'))}</td>`}<td class="n shrink ${sum('balance') < 0 ? 'neg' : ''}">${fmtMoney(sum('balance'))}</td></tr></tfoot>` : ''}
     </table></div>` : ''}
     ${missing.length ? `<p class="muted small">${icon('alert', 14)} תב״ר ${missing.map((c) => esc(c.code)).join(', ')} לא מופיע בדוח הנהלת החשבונות.</p>` : ''}
   </div>`;
@@ -219,8 +220,7 @@ function authForm(p) {
     fields: [
       { name: 'source', label: 'מקור ההרשאה (משרד ממשלתי / גורם מממן)', required: true, full: true },
       { name: 'description', label: 'תיאור', full: true },
-      { name: 'merkava_number', label: 'מס׳ במרכב״ה / פורטל ספקים', dir: 'ltr' },
-      { name: 'regulation_number', label: 'מס׳ תקנה', dir: 'ltr' },
+      { name: 'merkava_number', label: 'מס׳ בקשה במרכב״ה', dir: 'ltr' },
       { name: 'amount', label: 'סכום ההרשאה', type: 'money', required: true },
       { name: 'expiry_date', label: 'תאריך תוקף', type: 'date' },
       { name: 'is_approved', label: 'ההרשאה אושרה', type: 'checkbox' },

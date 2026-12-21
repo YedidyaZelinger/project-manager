@@ -268,7 +268,6 @@ body.modal-open { overflow: hidden; }
 .budget-sum small { color: var(--ink2); }
 .exp { font-size: 11.5px; font-weight: 500; padding: 0 8px; }
 .exp-red { color: var(--red); } .exp-yellow { color: var(--yellow); }
-.auth-tbl td:first-child .inl { min-width: 150px; }
 .tasks-tbl td:first-child { min-width: 220px; }
 .hist-item { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .hist-head { margin-bottom: 4px; }
@@ -339,8 +338,6 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .slide-cols > *, .grid-2 > * { min-width: 0; }
 .slide-cols.info { grid-template-columns: 1fr 1.3fr; }
 .proj-slide .slide-cols:not(.info) { grid-template-columns: 1.3fr 1fr; }
-.slide .auth-tbl .inl.money { min-width: 90px; }
-.slide .auth-tbl td:first-child .inl { min-width: 110px; }
 .tasks-tbl select[data-save$=":responsible_contact_id"] { min-width: 120px; }
 .tasks-tbl select[data-save$=":status"] { min-width: 95px; }
 .slide-cover { max-width: 1100px; margin: 0 auto; }
@@ -589,11 +586,6 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 /* ===== ביצוע לפי הנה"ח ===== */
 .nhs { margin-top: 18px; }
 .nhs h3 { font-size: 16px; margin: 0 0 8px; }
-.nhs-tbl td.num, .nhs-tbl th { white-space: nowrap; }
-.nhs-tbl td.num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
-.nhs-tbl td.neg { color: #b91c1c; font-weight: 600; }
-.nhs-tbl tfoot td { font-weight: 700; border-top: 2px solid #cbd5e1; }
-.nhs-lines { font-size: 12px; color: #64748b; margin-top: 4px; }
 .pill.st-green { background: #dcfce7; color: #166534; }
 .pill.st-red { background: #fee2e2; color: #991b1b; }
 .pill.st-dark { background: #e2e8f0; color: #334155; }
@@ -661,7 +653,6 @@ body.presenting .view { margin: 0; padding: 0; max-width: none; }
 .mk-prow b { display: block; font-size: 20px; }
 .mk-prow span { font-size: 12px; color: #64748b; }
 .pill.st-gray { background: #f1f5f9; color: #475569; }
-.mk-badge { font-size: 12px; }
 
 .mk-pick { margin-top: 4px; }
 .mk-unlink { padding: 2px; vertical-align: middle; opacity: .6; } .mk-unlink:hover { opacity: 1; color: #b91c1c; }
@@ -977,8 +968,6 @@ tr.mk-focus td { background: #fef9c3 !important; }
 .card{min-width:0}
 .card > .tbl-wrap{margin-left:-6px;margin-right:-6px;padding-left:6px;padding-right:6px}
 /* סכום בטבלה: המספר וש״ח צמודים */
-.tbl .money-in{gap:3px}
-.tbl .money-in .cur{font-size:12px}
 /* טקסט ארוך בכרטיסים ובכותרות נשבר בתוך הכרטיס */
 h1,h2,h3,.proj-card b,.my-title,.act-ph a,.award b{overflow-wrap:anywhere}
 .proj-card,.my-task,.award,.act-proj,.au-item,.kpi{min-width:0}
@@ -996,21 +985,10 @@ h1,h2,h3,.proj-card b,.my-title,.act-ph a,.award b{overflow-wrap:anywhere}
   .page-head h1{min-width:0}
 }
 textarea.inl.autogrow{resize:none;overflow:hidden;line-height:1.4;display:block;min-height:34px;font:inherit;font-size:14px}
-.tbl .money-in input{text-align:left}
 textarea.inl{border-color:transparent;background:transparent}
 textarea.inl:hover:not(:disabled){border-color:var(--line2);background:#fff}
 textarea.inl:focus{border-color:var(--pri2);background:#fff}
-.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:130px}
-.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:170px}
 .tbl th{white-space:normal;min-width:48px}
-.exp-cell{display:table-cell}
-.exp-cell > .pill{display:inline-block;margin-top:4px;font-size:11.5px}
-.auth-tbl td{padding-left:3px;padding-right:3px}
-.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:112px}
-.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:140px}
-.auth-tbl .inl{padding-left:5px;padding-right:5px}
-.auth-tbl .inl[type=date]{min-width:118px}
-.auth-tbl td:has(> input[type=date]),.auth-tbl .exp-cell{min-width:124px}
 .tbl td.c{min-width:36px}
 /* טבלאות: עמודות טקסט לא נמחצות – אם אין מקום, הטבלה נגללת הצידה בתוך הכרטיס */
 .tbl td{min-width:96px}
@@ -1036,33 +1014,8 @@ textarea.inl:focus{border-color:var(--pri2);background:#fff}
 }
 /* טבלת הרשאות – התאמה לרוחב הכרטיס */
 textarea.inl.autogrow.ltr{direction:ltr;text-align:right;word-break:break-all}
-.auth-tbl td > textarea.inl.autogrow.ltr{min-width:0;width:13ch;max-width:150px}
-.auth-tbl .exp-cell > .pill{display:table;margin-top:4px;white-space:nowrap}
-.auth-tbl .exp-cell{white-space:normal;min-width:136px}
-.auth-tbl .inl[type=date]{width:136px;min-width:0}
-.auth-tbl th{font-size:12px}
 /* טבלת הרשאות – צמצום רוחב עמודות כדי שתיכנס גם במסך מחשב נייד */
-.auth-tbl td{min-width:0}
-.auth-tbl td:first-child{min-width:0}
-.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:96px}
-.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:118px}
-.auth-tbl .code-in{max-width:12ch}
-.auth-tbl .mk-badge,.auth-tbl td .btn-sm{font-size:11.5px}
-.auth-tbl .exp-cell{min-width:120px}
-.auth-tbl .inl[type=date]{width:122px;padding-left:2px;padding-right:2px;font-size:13px}
-.auth-tbl .money-in{gap:2px}
-.auth-tbl .money-in .cur{font-size:11px}
-.auth-tbl .money-in .inl{padding-left:2px;padding-right:3px;font-size:13.5px}
-.auth-tbl th,.auth-tbl td{padding-left:3px;padding-right:3px}
-.auth-tbl td:has(> .icon-btn:only-child){min-width:30px;width:30px}
-.auth-tbl td:last-child:has(.icon-btn){min-width:30px;width:30px;padding:0}
-.auth-tbl td.c,.auth-tbl th:nth-child(5){min-width:34px;width:34px}
-.auth-tbl th:empty{min-width:26px;width:26px}
-.auth-tbl td > textarea.inl.autogrow.ltr{width:11ch}
 textarea.inl.autogrow.ltr{word-break:normal;overflow-wrap:anywhere}
-.auth-tbl td > textarea.inl.autogrow.ltr{width:12.5ch}
-.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:86px}
-.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:108px}
 
 /* ===== סבב ליטוש 2: שמות ארוכים, טבלאות, תקציב ===== */
 /* שם פרויקט ארוך: מקוצר לשתי שורות ברשימות וטבלאות (המלא מופיע במעבר עכבר) */
@@ -1074,46 +1027,17 @@ textarea.inl.autogrow.ltr{word-break:normal;overflow-wrap:anywhere}
 .tbl td:has(> a[href^="#/project/"]){max-width:240px;min-width:140px}
 .tbl:not(.auth-tbl) td:first-child:has(> textarea.autogrow){min-width:220px}
 /* טבלת הרשאות: מקור + תיאור בתא אחד, מרכב"ה + תקנה בתא אחד */
-.auth-tbl .src-cell{min-width:190px}
-.auth-tbl .src-cell textarea.src-in{font-weight:600}
-.auth-tbl .src-cell textarea.desc-in{font-size:12.5px;color:var(--ink2);min-height:28px;padding-top:3px;padding-bottom:3px}
-.auth-tbl td:nth-child(1) > textarea.inl.autogrow,.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:0}
-.auth-tbl .mk-cell{min-width:150px}
-.mk-line{display:flex;align-items:center;gap:4px}
-.mk-lbl{font-size:11px;color:var(--muted);min-width:40px;white-space:nowrap}
-.mk-line .inl{flex:1;min-width:0;font-size:13px}
-.mk-line textarea.reg-in{width:auto!important;max-width:none}
-.mk-cell .mk-badge{margin:2px 44px 4px 0}
-.mk-cell .btn-xs{padding:3px 6px}
 /* ביצוע לפי הנה"ח: עמודת השם רחבה, שורות פירוט מסודרות */
-.nhs-tbl td:nth-child(2){min-width:260px;max-width:380px}
-.nhs-lines{margin-top:4px;display:flex;flex-direction:column;gap:2px}
-.nhs-lines > div{display:flex;flex-wrap:wrap;gap:0 8px;font-size:12px;color:var(--ink2);line-height:1.45}
-.nl-n{flex:1 1 160px}
-.nl-a{white-space:nowrap;color:var(--muted)}
 .my-projects li a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nhs-tbl td:nth-child(2){min-width:200px;max-width:300px}
-.nhs-tbl td.num{font-size:13.5px;min-width:0}
-.nhs-tbl td,.nhs-tbl th{padding-left:6px;padding-right:6px}
-.nhs-tbl td.num small{display:block}
 /* מסכי מחשב צרים (1280) */
 .tbl th{min-width:0}
 .grid-2 .tbl td{min-width:60px}
 .grid-2 .tbl td:first-child{min-width:110px}
 .grid-2 .tbl td:has(> a[href^="#/project/"]){min-width:110px;max-width:200px}
-.auth-tbl .src-cell{min-width:165px}
-.auth-tbl .mk-cell{min-width:138px}
 @media (max-width:1300px){
-  .nhs-tbl td:nth-child(2){min-width:170px}
-  .nhs-tbl td.num{font-size:13px}
   .tbl td,.tbl th{padding-left:5px;padding-right:5px}
 }
-.mk-line .inl{flex:1 1 0}
-.mk-line textarea.reg-in{width:100%!important}
-.mk-line input.code-in{flex:1 1 0;width:auto!important}
 @media (max-width:1300px){ .tbl td.nowrap:has(.btn){white-space:normal} .tbl td.nowrap:has(.btn) .btn{margin:2px 0} }
-.auth-tbl .mk-cell{width:150px;max-width:175px}
-.auth-tbl td.src-cell{min-width:170px}
 /* דשבורד: כרטיס עם טבלה מקבל יותר רוחב מהכרטיס שלידו; במסך צר – אחד מתחת לשני */
 @media (min-width:1181px){
 .grid-2:has(> .card:first-child .tbl):not(:has(> .card:last-child .tbl)){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
@@ -1122,3 +1046,51 @@ textarea.inl.autogrow.ltr{word-break:normal;overflow-wrap:anywhere}
 @media (max-width:1180px){ .grid-2:has(.tbl){grid-template-columns:1fr} }
 .grid-2 .tbl td:nth-child(2){min-width:100px}
 .tbl td.late-txt,.tbl td .late-txt{white-space:nowrap}
+
+/* ===== טבלאות כספיות (הרשאות תקציביות + ביצוע לפי הנה"ח) – כללים אחידים =====
+   עקרונות:
+   1. עמודות מספרים/תאריך/פעולה "מתכווצות" לרוחב התוכן (width:1%), ועמודת הטקסט הראשית מקבלת את כל השאר –
+      כך אין רווחים ריקים גדולים בין הכותרת לערך.
+   2. כותרת וערך מיושרים לאותו צד (ימין). הספרה האחרונה של כל הסכומים בעמודה באותו קו.
+   3. שדה סכום ברוחב הטקסט בפועל (נמדד ב-JS), ו-ש״ח צמוד אליו. */
+.tbl .shrink{width:1%;white-space:nowrap}
+.tbl th.n,.tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+.tbl td.n .money-in{gap:4px;justify-content:flex-start}
+.tbl .money-in .cur{font-size:12px}
+.tbl td.n .money-in .inl{padding-left:3px;padding-right:3px}
+.exp-cell .exp{font-size:12px;margin-top:2px}
+.exp-cell > .pill{display:table;margin-top:3px;font-size:11.5px}
+
+.auth-tbl th,.auth-tbl td{padding:8px 7px}
+.auth-tbl td.shrink,.auth-tbl th.shrink{min-width:0}
+.auth-tbl .src-cell{min-width:200px}
+.auth-tbl .src-cell textarea{width:100%;min-width:0}
+.auth-tbl .src-in{font-weight:600}
+.auth-tbl .desc-in{font-size:12.5px;color:var(--ink2);min-height:28px;padding-top:2px;padding-bottom:2px}
+.auth-tbl .mk-num{display:flex;align-items:center;gap:4px}
+.auth-tbl .mk-num .code-in{font-size:13.5px;padding-left:3px;padding-right:3px}
+.auth-tbl .mk-num .btn-xs{padding:3px 6px}
+.mk-badge{margin-top:4px;font-size:11.5px}
+.mk-badge .pill{font-size:11px}
+.auth-tbl .exp-cell .inl[type=date]{width:128px;padding-left:3px;padding-right:3px;font-size:13.5px}
+.auth-tbl td.c{text-align:center}
+input.inl[type=date].is-empty:not(:focus){color:#cbd5e1}
+
+.nhs-tbl th,.nhs-tbl td{padding:8px 8px}
+.nhs-tbl td.shrink,.nhs-tbl th.shrink{min-width:0}
+.nhs-tbl td:nth-child(2){min-width:240px}
+.nhs-tbl td.neg{color:#b91c1c;font-weight:600}
+.nhs-tbl tfoot td{font-weight:700;border-top:2px solid #cbd5e1}
+.nhs-tbl small.pct{display:block;font-size:11.5px}
+/* פירוט שורות ההכנסה: כל שורה – שם, ומתחתיו הסכומים */
+.nhs-lines{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.4}
+.nhs-lines li{border-right:2px solid var(--line2);padding-right:8px}
+.nhs-lines .nl-n{display:block;color:var(--ink2)}
+.nhs-lines .nl-a{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
+/* שדות סכום: ברוחב התוכן (דפדפנים שתומכים); בשאר – מדידה ב-JS */
+@supports (field-sizing:content){ html:not(.nofs) .tbl input[data-fit]{field-sizing:content;width:auto!important;min-width:1ch} }
+.nhs-tbl td:first-child,.auth-tbl td:first-child.shrink{min-width:0}
+.tbl td.n .money-in{gap:3px}
+.tbl td.n .money-in .inl{padding-left:1px}
+/* מיצוי תקציבים: אותו יישור כמו בשאר הטבלאות הכספיות */
+.mk-tbl th.n,.mk-tbl td.n{text-align:right;direction:rtl}
