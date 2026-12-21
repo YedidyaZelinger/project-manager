@@ -197,16 +197,10 @@ function teamForm(p) {
   formModal({
     title: 'צוות הפרויקט', wide: true,
     fields: [
-      { name: 'team_ids', label: 'אנשי הצוות הרלוונטיים לפרויקט', type: 'multiselect', options: people.map((c) => ({ value: c.id, label: c.name + (c.title ? ` – ${c.title}` : '') + (c.is_core ? ' ★' : '') })), value: p.team_ids || [], help: '★ = צוות קבוע, משתתף בכל הישיבות ממילא' },
-      ...(canEditContacts() ? [
-        { name: 'new_name', label: 'הוספת איש קשר חדש לצוות: שם', placeholder: 'לא חובה' },
-        { name: 'new_title', label: 'תפקיד', placeholder: 'לא חובה' },
-      ] : []),
+      { name: 'team_ids', label: 'אנשי הצוות הרלוונטיים לפרויקט', type: 'multiselect', options: people.map((c) => ({ value: c.id, label: c.name + (c.title ? ` – ${c.title}` : '') + (c.is_core ? ' ★' : '') })), value: p.team_ids || [], help: '★ = צוות קבוע, משתתף בכל הישיבות ממילא. ' + 'לא ברשימה? רק מנהל המערכת מוסיף אנשי קשר (הגדרות ← אנשי קשר ואחראים)' },
     ],
     onSubmit: async (v) => {
-      const ids = [...v.team_ids];
-      if (v.new_name) ids.push((await insert('contacts', { name: v.new_name, title: v.new_title || null })).id);
-      await update('projects', p.id, { team_ids: ids });
+      await update('projects', p.id, { team_ids: [...v.team_ids] });
       toast('הצוות עודכן');
     },
   });
@@ -262,15 +256,13 @@ export function taskForm(p, defaults = {}) {
     fields: [
       ...(p ? [] : [{ name: 'project_id', label: 'פרויקט', type: 'select', required: true, search: true, options: rows('projects').filter((x) => canEditProject(x)).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((x) => ({ value: x.id, label: projLabel(x) })) }]),
       { name: 'title', label: 'המשימה', required: true, full: true },
-      { name: 'responsible_contact_id', label: 'גורם אחראי', type: 'select', options: opts(sortedContacts()), value: defaults.responsible_contact_id },
-      ...(canEditContacts() ? [{ name: 'new_contact', label: 'או: אחראי חדש', placeholder: 'שם (יתווסף לאנשי הקשר)' }] : []),
+      { name: 'responsible_contact_id', label: 'גורם אחראי', type: 'select', options: opts(sortedContacts()), value: defaults.responsible_contact_id, help: 'לא ברשימה? רק מנהל המערכת מוסיף אנשי קשר (הגדרות ← אנשי קשר ואחראים)' },
       { name: 'due_date', label: 'תאריך יעד', type: 'date' },
       ...(p ? [{ name: 'milestone_id', label: 'אבן דרך', type: 'select', options: opts(projMilestones(p.id)), emptyLabel: 'ללא אבן דרך' }] : []),
       { name: 'notes', label: 'הערות', type: 'textarea', full: true, rows: 2 },
     ],
     onSubmit: async (v) => {
-      let resp = v.responsible_contact_id;
-      if (v.new_contact) resp = (await insert('contacts', { name: v.new_contact })).id;
+      const resp = v.responsible_contact_id;
       await insert('tasks', {
         project_id: p ? p.id : v.project_id, title: v.title, responsible_contact_id: resp,
         due_date: v.due_date, milestone_id: v.milestone_id || null, notes: v.notes || null, status: 'open',

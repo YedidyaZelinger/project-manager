@@ -50,7 +50,7 @@ function contactsTab() {
   ${contacts.length ? `<div class="tbl-wrap"><table class="tbl tbl-edit"><thead><tr><th>שם</th><th>תפקיד</th><th>מייל</th><th>טלפון</th><th>צוות קבוע</th><th>משתמש מקושר</th><th>פרויקטים</th><th>משימות פתוחות</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>
   ${contacts.map((c) => `<tr><td>${ii('contacts', c, 'name', { editable: ed })}</td><td>${ii('contacts', c, 'title', { editable: ed })}</td>
     <td>${ii('contacts', c, 'email', { editable: ed, cls: 'ltr' })}</td><td>${ii('contacts', c, 'phone', { editable: ed, cls: 'ltr' })}</td>
-    <td class="c">${ii('contacts', c, 'is_core', { kind: 'bool', editable: canEditAll() })}</td>
+    <td class="c">${ii('contacts', c, 'is_core', { kind: 'bool', editable: isAdmin() })}</td>
     <td>${ii('contacts', c, 'user_id', { options: profOpts, kind: 'select', editable: isAdmin(), emptyLabel: 'ללא' })}</td>
     <td class="c">${rows('projects').filter((p) => p.manager_contact_id === c.id || (p.team_ids || []).includes(c.id)).length}</td>
     <td class="c">${rows('tasks').filter((t) => t.responsible_contact_id === c.id && t.status !== 'done').length}</td>

@@ -184,16 +184,14 @@ export function newProjectForm(defaults = {}) {
       { name: 'name', label: 'שם הפרויקט', required: true, full: true },
       { name: 'category_ids', label: 'קטגוריות (אפשר לבחור כמה)', type: 'multiselect', options: opts(sortedCategories()), value: defaults.category_ids || [] },
       { name: 'status', label: 'סטטוס', type: 'select', options: mapOpts(PROJECT_STATUS), value: 'active', allowEmpty: false },
-      { name: 'manager_contact_id', label: 'מנהל הפרויקט', type: 'select', options: opts(sortedContacts()) },
-      ...(canEditContacts() ? [{ name: 'new_manager', label: 'או: שם מנהל חדש', placeholder: 'יתווסף לאנשי הקשר', help: 'אם המנהל לא ברשימה' }] : []),
+      { name: 'manager_contact_id', label: 'מנהל הפרויקט', type: 'select', options: opts(sortedContacts()), help: 'לא ברשימה? רק מנהל המערכת מוסיף אנשי קשר (הגדרות ← אנשי קשר ואחראים)' },
       { name: 'open_date', label: 'תאריך פתיחה', type: 'date', value: todayISO() },
       { name: 'budget_code', label: 'מספר תב״ר / סעיף תקציבי', placeholder: 'אפשר להוסיף עוד אחר כך' },
       { name: 'description', label: 'תיאור', type: 'textarea', full: true },
     ],
     submitLabel: 'יצירת פרויקט',
     onSubmit: async (v) => {
-      let manager = v.manager_contact_id;
-      if (v.new_manager) manager = (await insert('contacts', { name: v.new_manager })).id;
+      const manager = v.manager_contact_id;
       const p = await insert('projects', {
         name: v.name, category_ids: v.category_ids, status: v.status, manager_contact_id: manager,
         open_date: v.open_date, description: v.description || null,

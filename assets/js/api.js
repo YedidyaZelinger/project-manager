@@ -176,7 +176,7 @@ export const canViewMerkava = () => isAdmin() || !!store.me?.can_view_merkava;
 export const canManageProjects = () => isAdmin() || !!store.me?.can_manage_projects;
 export const canEditAll = () => ['admin', 'editor'].includes(role());
 export const canMeet = () => isAdmin() || (role() === 'editor' && !!store.me?.can_meet);
-export const canEditContacts = () => ['admin', 'editor', 'meetings', 'pm'].includes(role());
+export const canEditContacts = () => isAdmin(); // רק מנהל המערכת מוסיף/עורך אנשי קשר
 export function canEditProject(p) {
   if (!p) return false;
   if (canEditAll()) return true;

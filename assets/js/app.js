@@ -116,7 +116,7 @@ async function enter() {
   }
   // ליצירת איש קשר עבור המנהל הראשון
   if (isAdmin() && !store.data.contacts.some((c) => c.user_id === store.userId)) {
-    try { const { insert } = await import('./api.js'); await insert('contacts', { name: store.me.full_name, user_id: store.userId, email: store.me.email }); } catch { /* לא קריטי */ }
+    if (store.me?.role === 'admin') try { const { insert } = await import('./api.js'); await insert('contacts', { name: store.me.full_name, user_id: store.userId, email: store.me.email }); } catch { /* לא קריטי */ }
   }
   // כל כניסה למערכת נפתחת בדף האישי (קישור ישיר למסך אחר נשמר)
   if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', '#/my');
