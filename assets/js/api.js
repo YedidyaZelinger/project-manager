@@ -181,6 +181,7 @@ export function canEditProject(p) {
   if (!p) return false;
   if (canEditAll()) return true;
   if (role() !== 'pm') return false;
-  const c = get('contacts', p.manager_contact_id);
-  return !!c && c.user_id === store.userId;
+  // מנהל פרויקט: עורך פרויקטים שהוא מנהל או חבר בצוות שלהם
+  const mine = (store.data.contacts || []).filter((c) => c.user_id === store.userId).map((c) => c.id);
+  return mine.includes(p.manager_contact_id) || (p.team_ids || []).some((t) => mine.includes(t));
 }
