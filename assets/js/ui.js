@@ -1,5 +1,5 @@
 // רכיבי ממשק משותפים: הודעות, חלונות, טפסים ועריכה במקום
-import { esc } from './util.js';
+import { esc, fmtAmount, parseAmount } from './util.js';
 import { update } from './api.js';
 
 // ===== אייקונים =====
@@ -158,6 +158,7 @@ function fieldHtml(f) {
       break;
     }
     case 'checkbox': return `<label class="${cls} chk-field"><input type="checkbox" name="${f.name}" ${v ? 'checked' : ''}> ${esc(f.label)}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
+    case 'money': input = `<span class="money-in"><input id="${id}" name="${f.name}" type="text" inputmode="decimal" data-money value="${esc(fmtAmount(v))}" ${req} placeholder="${esc(f.placeholder || '0')}" autocomplete="off"><span class="cur">ש״ח</span></span>`; break;
     default: input = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${req} ${f.type === 'number' ? 'step="any"' : ''} placeholder="${esc(f.placeholder || '')}" ${f.dir ? `dir="${f.dir}"` : ''} autocomplete="${f.autocomplete || 'off'}">`;
   }
   return `<div class="${cls}"><label for="${id}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
@@ -344,6 +345,7 @@ function readForm(form, fields) {
       const el = form.querySelector(`[name="${f.name}"]`);
       let val = el.value.trim();
       if (f.type === 'number') val = val === '' ? 0 : Number(val);
+      else if (f.type === 'money') val = parseAmount(val);
       else if (val === '' && ['date', 'time', 'select'].includes(f.type)) val = null;
       out[f.name] = val;
     }
@@ -360,6 +362,7 @@ export function inlineInput(table, row, field, { kind = 'text', options = null, 
     return `<select ${attrs}>${kind === 'select-null' || kind === 'select' ? `<option value="">${esc(emptyLabel)}</option>` : ''}${options.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v ?? '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   }
   if (kind === 'bool') return `<input type="checkbox" ${attrs} ${v ? 'checked' : ''}>`;
+  if (kind === 'money') return `<span class="money-in"><input type="text" inputmode="decimal" data-money ${attrs} value="${esc(fmtAmount(v ?? 0))}"><span class="cur">ש״ח</span></span>`;
   if (kind === 'textarea') return `<textarea ${attrs} rows="${rows}" placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   const type = kind === 'number' || kind === 'progress' ? 'number' : kind === 'date' ? 'date' : kind === 'time' ? 'time' : 'text';
   const extra = kind === 'progress' ? 'min="0" max="100" step="5" inputmode="numeric"' : type === 'number' ? 'step="any" inputmode="decimal"' : '';
@@ -375,6 +378,7 @@ export function wireInlineSave(root = document) {
     let val;
     if (kind === 'bool') val = el.checked;
     else if (kind === 'number') val = el.value === '' ? 0 : Number(el.value);
+    else if (kind === 'money') { val = parseAmount(el.value); el.value = fmtAmount(val); }
     else if (kind === 'progress') val = Math.max(0, Math.min(100, Math.round(Number(el.value) || 0)));
     else { val = el.value.trim(); if (val === '' && kind !== 'text' && kind !== 'textarea') val = null; }
     if (field === 'name' || field === 'title') { if (!val) { toast('השדה לא יכול להיות ריק', 'err'); return; } }
@@ -487,4 +491,25 @@ if (typeof document !== 'undefined' && !window.__ssObs) {
   document.addEventListener('mousedown', (e) => { if (ssOpen && !ssOpen.pop.contains(e.target) && !ssOpen.btn.contains(e.target)) ssClose(); });
   window.addEventListener('resize', ssClose);
   document.addEventListener('scroll', (e) => { if (ssOpen && !ssOpen.pop.contains(e.target)) ssClose(); }, true);
+}
+
+// שדות סכום: פסיקים נוספים תוך כדי הקלדה (שומרים על מיקום הסמן)
+if (typeof document !== 'undefined' && !window.__moneyFmt) {
+  window.__moneyFmt = true;
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('input[data-money]')) return;
+    const raw = el.value; const caret = el.selectionStart ?? raw.length;
+    const digitsBefore = raw.slice(0, caret).replace(/[^\d.]/g, '').length;
+    let clean = raw.replace(/[^\d.]/g, '');
+    const dot = clean.indexOf('.');
+    if (dot >= 0) clean = clean.slice(0, dot + 1) + clean.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+    const [intPart, dec] = clean.split('.');
+    const formatted = (intPart ? Number(intPart).toLocaleString('en-US') : (dec !== undefined ? '0' : '')) + (dec !== undefined ? '.' + dec : '');
+    if (formatted === raw) return;
+    el.value = formatted;
+    let pos = 0, seen = 0;
+    while (pos < formatted.length && seen < digitsBefore) { if (/[\d.]/.test(formatted[pos])) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch { /* */ }
+  });
 }

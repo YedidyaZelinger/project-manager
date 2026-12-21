@@ -955,3 +955,11 @@ tr.mk-focus td { background: #fef9c3 !important; }
 @media (max-width:860px){ .pv-bar{flex-direction:column;align-items:stretch} .pv-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px} .pv-chip{white-space:nowrap} }
 .pv-ctl select{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--ink)}
 .pv-ctl select:focus{outline:none;border-color:var(--pri2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+
+/* שדות סכום עם פסיקים וש״ח */
+.money-in{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.money-in input{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;min-width:0}
+.money-in .inl{width:118px}
+.field .money-in{display:flex}
+.field .money-in input{flex:1}
+.money-in .cur{color:var(--muted);font-size:13px;font-weight:600}

@@ -4,7 +4,11 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 export const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
-export const fmtMoney = (v) => '₪' + num(v).toLocaleString('he-IL', { maximumFractionDigits: 0 });
+// בידוד כיווניות (RLI…PDI) כדי שתמיד יוצג "1,250,000 ש״ח" נכון גם בתוך תא שמוגדר משמאל לימין
+export const fmtMoney = (v) => '\u2067' + num(v).toLocaleString('he-IL', { maximumFractionDigits: 0 }) + '\u00a0ש״ח\u2069';
+// סכום עם פסיקים (בלי סימן מטבע) – לשדות עריכה
+export const fmtAmount = (v) => (v === null || v === undefined || v === '' ? '' : num(v).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+export const parseAmount = (s) => { const x = Number(String(s ?? '').replace(/[^\d.-]/g, '')); return isNaN(x) ? 0 : x; };
 
 export const fmtMoneyShort = (v) => {
   const n = num(v);

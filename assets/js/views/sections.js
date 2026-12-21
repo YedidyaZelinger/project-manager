@@ -53,9 +53,9 @@ export function budgetSection(p, { compact = false } = {}) {
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
         ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in' })}${mkBadge(a)}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה ממרכב״ה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
-        <td>${ii('authorizations', a, 'amount', { kind: 'number', editable: ed, cls: 'money' })}</td>
-        <td>${ii('authorizations', a, 'amount_reported', { kind: 'number', editable: ed, cls: 'money' })}</td>
-        <td>${ii('authorizations', a, 'amount_received', { kind: 'number', editable: ed, cls: 'money' })}</td>
+        <td>${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
+        <td>${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>
+        <td>${ii('authorizations', a, 'amount_received', { kind: 'money', editable: ed })}</td>
         <td>${ii('authorizations', a, 'expiry_date', { kind: 'date', editable: ed })}${x ? `<div class="exp exp-${x.level}">${esc(x.label)}</div>` : ''}</td>
         <td><span class="pill ${st.cls}">${esc(st.label)}</span></td>
         ${ed && !compact ? `<td><button class="icon-btn" data-act="del-auth" data-id="${a.id}" title="מחיקה">${icon('trash', 16)}</button></td>` : ''}
@@ -222,11 +222,11 @@ function authForm(p) {
       { name: 'description', label: 'תיאור', full: true },
       { name: 'merkava_number', label: 'מס׳ במרכב״ה / פורטל ספקים', dir: 'ltr' },
       { name: 'regulation_number', label: 'מס׳ תקנה', dir: 'ltr' },
-      { name: 'amount', label: 'סכום ההרשאה (₪)', type: 'number', required: true },
+      { name: 'amount', label: 'סכום ההרשאה', type: 'money', required: true },
       { name: 'expiry_date', label: 'תאריך תוקף', type: 'date' },
       { name: 'is_approved', label: 'ההרשאה אושרה', type: 'checkbox' },
-      { name: 'amount_reported', label: 'סכום שדווח (₪)', type: 'number', value: 0 },
-      { name: 'amount_received', label: 'סכום שהתקבל (₪)', type: 'number', value: 0 },
+      { name: 'amount_reported', label: 'סכום שדווח', type: 'money', value: 0 },
+      { name: 'amount_received', label: 'סכום שהתקבל', type: 'money', value: 0 },
     ],
     onSubmit: async (v) => { await insert('authorizations', { ...v, project_id: p.id }); toast('ההרשאה נוספה'); },
   });
