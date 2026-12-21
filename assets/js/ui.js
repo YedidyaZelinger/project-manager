@@ -365,11 +365,11 @@ export function inlineInput(table, row, field, { kind = 'text', options = null, 
   if (kind === 'money') { const t = fmtAmount(v ?? 0); return `<span class="money-in"><input type="text" inputmode="decimal" data-money ${attrs} value="${esc(t)}" style="width:${Math.max(6, t.length + 1)}ch"><span class="cur">ש״ח</span></span>`; }
   if (kind === 'textarea') return `<textarea ${attrs} rows="${rows}" placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   // טקסט חופשי: שדה שגדל לפי התוכן (נשבר לשורות) במקום להיחתך – חוץ משדות קוד/מספרים קצרים
-  if (kind === 'text' && !/\b(code-in|ltr|num-sm)\b/.test(cls)) return `<textarea rows="1" ${attrs.replace('class="inl ', 'class="inl autogrow ')} placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
+  if (kind === 'text' && !/\b(code-in|num-sm)\b/.test(cls)) return `<textarea rows="1" ${attrs.replace('class="inl ', 'class="inl autogrow ')} placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   const type = kind === 'number' || kind === 'progress' ? 'number' : kind === 'date' ? 'date' : kind === 'time' ? 'time' : 'text';
   const extra = kind === 'progress' ? 'min="0" max="100" step="5" inputmode="numeric"' : type === 'number' ? 'step="any" inputmode="decimal"' : '';
   // שדות קוד/מספר קצרים (מס׳ מרכב״ה, תקנה, תב״ר): רוחב לפי התוכן כדי שלא ייחתכו
-  const fit = type === 'text' && /\b(code-in|ltr)\b/.test(cls) ? ` style="width:${Math.max(7, String(v ?? '').length + 2)}ch"` : '';
+  const fit = type === 'text' && /\bcode-in\b/.test(cls) ? ` style="width:${Math.min(14, Math.max(7, String(v ?? '').length + 2))}ch"` : '';
   return `<input type="${type}" ${attrs} value="${esc(v ?? '')}" placeholder="${esc(placeholder)}" ${extra}${fit}>`;
 }
 

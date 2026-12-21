@@ -51,7 +51,7 @@ export function budgetSection(p, { compact = false } = {}) {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
         <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in' })}${mkBadge(a)}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה ממרכב״ה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr code-in' })}</td>`}
+        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in' })}${mkBadge(a)}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr' })}</td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>

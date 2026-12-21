@@ -1034,3 +1034,32 @@ textarea.inl:focus{border-color:var(--pri2);background:#fff}
   .mk-filters label{display:flex;align-items:center;gap:6px;width:100%}
   .mk-filters label select{flex:1}
 }
+/* טבלת הרשאות – התאמה לרוחב הכרטיס */
+textarea.inl.autogrow.ltr{direction:ltr;text-align:right;word-break:break-all}
+.auth-tbl td > textarea.inl.autogrow.ltr{min-width:0;width:13ch;max-width:150px}
+.auth-tbl .exp-cell > .pill{display:table;margin-top:4px;white-space:nowrap}
+.auth-tbl .exp-cell{white-space:normal;min-width:136px}
+.auth-tbl .inl[type=date]{width:136px;min-width:0}
+.auth-tbl th{font-size:12px}
+/* טבלת הרשאות – צמצום רוחב עמודות כדי שתיכנס גם במסך מחשב נייד */
+.auth-tbl td{min-width:0}
+.auth-tbl td:first-child{min-width:0}
+.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:96px}
+.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:118px}
+.auth-tbl .code-in{max-width:12ch}
+.auth-tbl .mk-badge,.auth-tbl td .btn-sm{font-size:11.5px}
+.auth-tbl .exp-cell{min-width:120px}
+.auth-tbl .inl[type=date]{width:122px;padding-left:2px;padding-right:2px;font-size:13px}
+.auth-tbl .money-in{gap:2px}
+.auth-tbl .money-in .cur{font-size:11px}
+.auth-tbl .money-in .inl{padding-left:2px;padding-right:3px;font-size:13.5px}
+.auth-tbl th,.auth-tbl td{padding-left:3px;padding-right:3px}
+.auth-tbl td:has(> .icon-btn:only-child){min-width:30px;width:30px}
+.auth-tbl td:last-child:has(.icon-btn){min-width:30px;width:30px;padding:0}
+.auth-tbl td.c,.auth-tbl th:nth-child(5){min-width:34px;width:34px}
+.auth-tbl th:empty{min-width:26px;width:26px}
+.auth-tbl td > textarea.inl.autogrow.ltr{width:11ch}
+textarea.inl.autogrow.ltr{word-break:normal;overflow-wrap:anywhere}
+.auth-tbl td > textarea.inl.autogrow.ltr{width:12.5ch}
+.auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:86px}
+.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:108px}
