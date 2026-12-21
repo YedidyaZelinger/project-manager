@@ -936,3 +936,22 @@ tr.mk-focus td { background: #fef9c3 !important; }
 .act-t{color:#94a3b8;font-size:12px;white-space:nowrap}
 .feed-empty{background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:16px;text-align:center;color:#64748b}
 @media (max-width:860px){ .pulse-grid{grid-template-columns:1fr} }
+
+/* ===== מסך פרויקטים: מיון, קיבוץ, תצוגה וסינון מהיר ===== */
+.pv-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 16px}
+.pv-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pv-chip{font:inherit;font-size:13px;border:1px solid #cbd5e1;background:#fff;border-radius:20px;padding:4px 12px;cursor:pointer;color:#334155}
+.pv-chip:hover{border-color:#94a3b8}
+.pv-chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.pv-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pv-ctl label{display:inline-flex;align-items:center;gap:4px;color:#64748b;margin:0}
+.pv-ctl select{width:auto}
+.seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 10px;cursor:pointer;color:#475569;display:flex}
+.seg button.on{background:#1d4ed8;color:#fff}
+.proj-tbl tr[data-href]{cursor:pointer}
+.proj-tbl tr[data-href]:hover td{background:#f8fafc}
+.nowrap{white-space:nowrap}
+@media (max-width:860px){ .pv-bar{flex-direction:column;align-items:stretch} .pv-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px} .pv-chip{white-space:nowrap} }
+.pv-ctl select{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--ink)}
+.pv-ctl select:focus{outline:none;border-color:var(--pri2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
