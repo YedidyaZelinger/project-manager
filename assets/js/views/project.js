@@ -50,7 +50,7 @@ export function renderProject(el, [id, tab = 'details']) {
   if (sd) sd.onchange = () => { showDone = sd.checked; renderProject(el, [id, tab]); };
   el.onclick = async (e) => {
     if (e.target.closest('[data-act="strategic"]')) {
-      try { await update('projects', p.id, { is_strategic: !p.is_strategic }); toast(p.is_strategic ? 'הפרויקט סומן כאסטרטגי' : 'הסימון כאסטרטגי הוסר'); renderProject(el, [id, tab]); } catch (err) { toastErr(err); }
+      const on = !p.is_strategic; try { await update('projects', p.id, { is_strategic: on }); toast(on ? '★ הפרויקט סומן כאסטרטגי' : 'הסימון כאסטרטגי הוסר'); renderProject(el, [id, tab]); } catch (err) { toastErr(err); }
       return;
     }
     if (e.target.closest('[data-act="del-project"]')) {

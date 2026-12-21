@@ -141,14 +141,14 @@ function fieldHtml(f) {
       input = `<div class="order-field ${f.agenda ? 'agenda' : ''}" data-name="${f.name}" data-names="${esc(JSON.stringify(f.names || {}))}" data-core="${esc((f.core || []).join(' '))}">
         <div class="order-bulk">
           <button type="button" class="btn btn-sm" data-bulk="all">הוספת כל הפרויקטים</button>
-          ${(f.options || []).some((o) => o.strategic) ? `<button type="button" class="btn btn-sm strat-btn" data-bulk="strategic" title="סדר היום יכלול רק את הפרויקטים שסומנו כאסטרטגיים">★ רק הפרויקטים האסטרטגיים</button>` : ''}
+          ${f.agenda ? (() => { const n = (f.options || []).filter((o) => o.strategic).length; return `<button type="button" class="btn btn-sm strat-btn" data-bulk="strategic" ${n ? '' : 'disabled'} title="${n ? 'סדר היום יכלול רק את הפרויקטים שסומנו כאסטרטגיים' : 'עדיין לא סומנו פרויקטים אסטרטגיים. מנהל המערכת מסמן אותם במסך הפרויקטים או בדף הפרויקט.'}">★ רק הפרויקטים האסטרטגיים (${n})</button>`; })() : ''}
           ${f.agenda ? `<button type="button" class="btn btn-sm" data-bulk="break">☕ הוספת הפסקה</button>` : ''}
           ${f.agenda && f.names ? `<button type="button" class="btn btn-sm btn-accent" data-bulk="arrange" title="קיבוץ פרויקטים עם אותם אנשי צוות, והפסקה בכל החלפת משתתפים">${icon('users', 14)} סידור אוטומטי לפי צוותים</button>` : ''}
           <button type="button" class="btn btn-sm" data-bulk="clear">ניקוי הרשימה</button>
         </div>
         ${(f.groups || []).length ? `<div class="order-groups"><span class="muted">הוספה לפי קטגוריה:</span>${f.groups.map((g) => `<button type="button" class="cat-tag grp-btn" style="--c:${esc(g.color || '#64748b')}" data-group="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>` : ''}
         <div class="order-add">
-          <input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">
+          <div class="order-search-row"><input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">${f.agenda ? `<label class="strat-only"><input type="checkbox" class="order-strat-only"> ★ אסטרטגיים בלבד</label>` : ''}</div>
           <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" data-people="${esc((o.people || []).join(' '))}"${o.strategic ? ' data-strategic="1"' : ''} ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
             <div class="pool-empty muted" hidden>לא נמצאו פרויקטים</div></div>
         </div>
@@ -221,10 +221,11 @@ function wireOrderFields(root) {
     };
     const refresh = (resplit = true) => {
       const q = search.value.trim().toLowerCase();
+      const stratOnly = !!of.querySelector('.order-strat-only')?.checked;
       const chosen = new Set([...list.children].filter((li) => li.dataset.type !== 'break').map((li) => li.dataset.value));
       let shown = 0;
       pool.querySelectorAll('.pool-item').forEach((b) => {
-        const vis = !chosen.has(b.dataset.value) && (!q || b.textContent.toLowerCase().includes(q));
+        const vis = !chosen.has(b.dataset.value) && (!q || b.textContent.toLowerCase().includes(q)) && (!stratOnly || !!b.dataset.strategic);
         b.hidden = !vis; if (vis) shown++;
       });
       pool.querySelector('.pool-empty').hidden = shown > 0;
@@ -233,6 +234,7 @@ function wireOrderFields(root) {
       schedule();
     };
     search.addEventListener('input', () => refresh(false));
+    of.querySelector('.order-strat-only')?.addEventListener('change', () => refresh(false));
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pool.querySelector('.pool-item:not([hidden])')?.click(); } });
     const names = JSON.parse(of.dataset.names || '{}');
     const core = (of.dataset.core || '').split(' ').filter(Boolean);

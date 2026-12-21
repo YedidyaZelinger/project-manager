@@ -1,8 +1,8 @@
 // רשימת הפרויקטים לפי קטגוריות
-import { rows, get, insert, store, canEditAll, canEditContacts, canManageProjects } from '../api.js';
+import { rows, get, insert, update, isAdmin, store, canEditAll, canEditContacts, canManageProjects } from '../api.js';
 import { esc, fmtMoneyShort, fmtDate, PROJECT_STATUS, HEALTH, todayISO, approvalBadges } from '../util.js';
 import { projectSummary, contactName, sortedCategories, sortedContacts, catsOf, hasCat } from '../model.js';
-import { icon, formModal, opts, mapOpts, emptyState, toast } from '../ui.js';
+import { icon, formModal, opts, mapOpts, emptyState, toast, toastErr } from '../ui.js';
 
 const filters = { q: '', status: 'live', cat: '', apv: '', quick: '' };
 // העדפות תצוגה – נשמרות לכל משתמש בדפדפן שלו
@@ -136,7 +136,14 @@ export function renderProjects(el) {
   el.querySelector('#papv').onchange = (e) => { filters.apv = e.target.value; renderProjects(el); };
   el.querySelector('#psort').onchange = (e) => { prefs.sort = e.target.value; savePrefs(); renderProjects(el); };
   el.querySelector('#pgroup').onchange = (e) => { prefs.group = e.target.value; savePrefs(); renderProjects(el); };
-  el.onclick = (e) => {
+  el.onclick = async (e) => {
+    const st = e.target.closest('[data-star]');
+    if (st) {
+      e.preventDefault(); e.stopPropagation();
+      const p = rows('projects').find((x) => x.id === st.dataset.star); if (!p) return;
+      const on = !p.is_strategic; try { await update('projects', p.id, { is_strategic: on }); toast(on ? '★ סומן כפרויקט אסטרטגי' : 'הסימון כאסטרטגי הוסר'); renderProjects(el); } catch (err) { toastErr(err); }
+      return;
+    }
     const v = e.target.closest('[data-view]'); if (v) { prefs.view = v.dataset.view; savePrefs(); renderProjects(el); return; }
     const qk = e.target.closest('[data-quick]'); if (qk) { filters.quick = filters.quick === qk.dataset.quick ? '' : qk.dataset.quick; renderProjects(el); return; }
     const a = e.target.closest('[data-action]');
@@ -149,7 +156,7 @@ export function renderProjects(el) {
 function tableHtml(items, sum) {
   return `<div class="tbl-wrap"><table class="tbl proj-tbl"><thead><tr><th>פרויקט</th><th>תב״ר</th><th>מנהל</th><th>סטטוס</th><th>נפתח</th><th>התקדמות</th><th>מאושר</th><th>התקבל</th><th>משימות</th><th>אבן הדרך הבאה</th><th>אישורים</th></tr></thead><tbody>
   ${items.map((p) => { const s = sum(p); const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code);
-    return `<tr data-href="#/project/${p.id}"><td><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span>' : ''}<a href="#/project/${p.id}">${esc(p.name)}</a></td>
+    return `<tr data-href="#/project/${p.id}"><td><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${starHtml(p)}<a href="#/project/${p.id}">${esc(p.name)}</a></td>
       <td>${esc(codes.join(', ') || '—')}</td><td>${esc(contactName(p.manager_contact_id) || '—')}</td><td>${PROJECT_STATUS[p.status] || ''}</td>
       <td>${openDate(p) ? fmtDate(openDate(p)) : '—'}</td>
       <td>${s.progress == null ? '—' : `<div class="mini-prog"><i style="width:${s.progress}%"></i></div> ${s.progress}%`}</td>
@@ -159,10 +166,16 @@ function tableHtml(items, sum) {
   </tbody></table></div>`;
 }
 
+// כוכב "אסטרטגי": למנהל המערכת – כפתור לסימון/ביטול בלחיצה; לשאר – תגית בלבד
+function starHtml(p) {
+  if (isAdmin()) return `<button type="button" class="star-tgl ${p.is_strategic ? 'on' : ''}" data-star="${p.id}" title="${p.is_strategic ? 'פרויקט אסטרטגי – לחיצה מסירה את הסימון' : 'סימון כפרויקט אסטרטגי'}" aria-pressed="${p.is_strategic ? 'true' : 'false'}">${p.is_strategic ? '★' : '☆'}</button>`;
+  return p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span> ' : '';
+}
+
 function card(p, s = projectSummary(p)) {
   const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code);
   return `<a class="proj-card h-border-${p.health}" href="#/project/${p.id}">
-    <div class="pc-top"><b>${p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span> ' : ''}${esc(p.name)}</b><span class="pill ${p.status === 'active' ? 'st-blue' : 'st-gray'}">${PROJECT_STATUS[p.status]}</span></div>
+    <div class="pc-top"><b>${starHtml(p)}${esc(p.name)}</b><span class="pill ${p.status === 'active' ? 'st-blue' : 'st-gray'}">${PROJECT_STATUS[p.status]}</span></div>
     ${catsOf(p).length > 1 ? `<div class="pc-cats">${catsOf(p).map((c) => `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>`).join('')}</div>` : ''}
     <div class="pc-meta">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')}${codes.length ? ` · תב״ר ${esc(codes.join(', '))}` : ''}${openDate(p) ? ` · נפתח ${fmtDate(openDate(p))}` : ''}</div>
     <div class="pc-prog"><div class="mini-prog"><i style="width:${s.progress || 0}%"></i></div><span>${s.progress == null ? 'אין אבני דרך' : s.progress + '%'}</span></div>

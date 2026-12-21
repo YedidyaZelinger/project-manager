@@ -1103,3 +1103,11 @@ input.inl[type=date].is-empty:not(:focus){color:#cbd5e1}
 .pill.st-strat{background:#fef3c7;color:#92400e}
 .pv-chip[data-quick="strategic"]{border-color:#fcd34d;color:#92400e}
 .pv-chip[data-quick="strategic"].on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+/* מנהל המערכת: כוכב לסימון אסטרטגי ישירות מרשימת הפרויקטים */
+.star-tgl{background:none;border:none;padding:0 2px;margin-left:4px;font:inherit;font-size:1.15em;line-height:1;color:#cbd5e1;cursor:pointer;vertical-align:baseline}
+.star-tgl:hover{color:#f59e0b;transform:scale(1.15)}
+.star-tgl.on{color:#d97706}
+.order-search-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.order-search-row .order-search{flex:1;min-width:0;margin-bottom:0}
+.strat-only{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:13px;color:#92400e;cursor:pointer}
+.strat-btn:disabled{opacity:.55;cursor:not-allowed}
