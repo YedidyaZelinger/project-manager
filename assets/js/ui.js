@@ -365,7 +365,7 @@ export function inlineInput(table, row, field, { kind = 'text', options = null, 
   if (kind === 'money') { const t = fmtAmount(v ?? 0); return `<span class="money-in"><input type="text" inputmode="decimal" data-money ${attrs} value="${esc(t)}" style="width:${Math.max(6, t.length + 1)}ch"><span class="cur">ש״ח</span></span>`; }
   if (kind === 'textarea') return `<textarea ${attrs} rows="${rows}" placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   // טקסט חופשי: שדה שגדל לפי התוכן (נשבר לשורות) במקום להיחתך – חוץ משדות קוד/מספרים קצרים
-  if (kind === 'text' && !/\b(code-in|num-sm)\b/.test(cls)) return `<textarea rows="1" ${attrs.replace('class="inl ', 'class="inl autogrow ')} placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
+  if (kind === 'text' && !/\b(code-in|num-sm)\b/.test(cls)) return `<textarea rows="1" cols="8" ${attrs.replace('class="inl ', 'class="inl autogrow ')} placeholder="${esc(placeholder)}">${esc(v ?? '')}</textarea>`;
   const type = kind === 'number' || kind === 'progress' ? 'number' : kind === 'date' ? 'date' : kind === 'time' ? 'time' : 'text';
   const extra = kind === 'progress' ? 'min="0" max="100" step="5" inputmode="numeric"' : type === 'number' ? 'step="any" inputmode="decimal"' : '';
   // שדות קוד/מספר קצרים (מס׳ מרכב״ה, תקנה, תב״ר): רוחב לפי התוכן כדי שלא ייחתכו
@@ -528,4 +528,12 @@ if (typeof document !== 'undefined' && !window.__autoGrow) {
   document.addEventListener('input', (e) => { if (e.target.matches?.('textarea.autogrow')) growTA(e.target); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('textarea.autogrow')) { e.preventDefault(); e.target.blur(); } });
   window.addEventListener('resize', () => document.querySelectorAll('textarea.autogrow').forEach(growTA));
+}
+
+// שמות ארוכים שמקוצרים לשתי שורות – הטקסט המלא מופיע במעבר עכבר
+if (typeof document !== 'undefined' && !window.__clampTitles) {
+  window.__clampTitles = true;
+  const SEL = '.tbl a[href^="#/project/"], .act-ph a, .my-meta a, .pc-top b, .my-side a, .order-item a, .agenda a';
+  const run = () => document.querySelectorAll(SEL).forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
+  new MutationObserver(() => requestAnimationFrame(run)).observe(document.documentElement, { childList: true, subtree: true });
 }

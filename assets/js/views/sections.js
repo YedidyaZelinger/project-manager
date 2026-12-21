@@ -46,12 +46,12 @@ export function budgetSection(p, { compact = false } = {}) {
     <div class="budget-bar"><div class="bb-seg bb-received" style="width:${pct(t.received, t.approved)}%"></div><div class="bb-seg bb-reported" style="width:${Math.max(0, pct(t.reported, t.approved) - pct(t.received, t.approved))}%"></div></div>`;
   if (!auths.length) return head + `<p class="muted">לא הוזנו הרשאות תקציביות.</p>${ed ? `<button class="btn btn-sm" data-act="add-auth">${icon('plus', 14)} הוספת הרשאה</button>` : ''}${canViewMerkava() && rows('merkava_requests').length ? ` <button class="btn btn-sm" data-act="mk-pick-new">${icon('search', 14)} קישור בקשה ממרכב״ה</button>` : ''}`;
   return head + `<div class="tbl-wrap"><table class="tbl tbl-edit auth-tbl">
-    <thead><tr><th>מקור ההרשאה</th>${compact ? '' : '<th>תיאור</th><th>מס׳ מרכב״ה / פורטל ספקים</th><th>מס׳ תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף ומצב</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
+    <thead><tr><th>${compact ? 'מקור ההרשאה' : 'מקור ההרשאה ותיאור'}</th>${compact ? '' : '<th>מרכב״ה / פורטל ספקים · תקנה</th>'}<th>אושר</th><th>סכום</th><th>דווח</th><th>התקבל</th><th>תוקף ומצב</th>${ed && !compact ? '<th></th>' : ''}</tr></thead>
     <tbody>${auths.map((a) => {
       const st = authStatus(a), x = authExpiry(a);
       return `<tr>
-        <td>${ii('authorizations', a, 'source', { editable: ed })}</td>
-        ${compact ? '' : `<td>${ii('authorizations', a, 'description', { editable: ed })}</td><td>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in' })}${mkBadge(a)}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="בחירה מתוך בקשות מרכב״ה">${icon('search', 12)} ${a.merkava_number ? 'החלפה' : 'בחירה'}</button>` : ''}</td><td>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr' })}</td>`}
+        <td class="src-cell">${ii('authorizations', a, 'source', { editable: ed, cls: 'src-in' })}${compact ? '' : ii('authorizations', a, 'description', { editable: ed, cls: 'desc-in', placeholder: 'תיאור' })}</td>
+        ${compact ? '' : `<td class="mk-cell"><div class="mk-line"><span class="mk-lbl">מרכב״ה</span>${ii('authorizations', a, 'merkava_number', { editable: ed && canViewMerkava(), cls: 'ltr code-in', placeholder: '—' })}${canViewMerkava() && rows('merkava_requests').length ? `<button class="btn btn-xs mk-pick" data-act="mk-pick" data-id="${a.id}" title="${a.merkava_number ? 'החלפת הבקשה המקושרת' : 'בחירה מתוך בקשות מרכב״ה'}">${icon('search', 12)}${a.merkava_number ? '' : ' בחירה'}</button>` : ''}</div>${mkBadge(a)}<div class="mk-line"><span class="mk-lbl">תקנה</span>${ii('authorizations', a, 'regulation_number', { editable: ed, cls: 'ltr reg-in', placeholder: '—' })}</div></td>`}
         <td class="c">${ii('authorizations', a, 'is_approved', { kind: 'bool', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount', { kind: 'money', editable: ed })}</td>
         <td>${ii('authorizations', a, 'amount_reported', { kind: 'money', editable: ed })}</td>
@@ -91,7 +91,7 @@ export function nhsSection(p, { compact = false } = {}) {
         const lines = Array.isArray(c.income_lines) ? c.income_lines : [];
         return `<tr>
           <td class="ltr-cell"><b>${esc(c.code)}</b></td>
-          ${compact ? '' : `<td>${esc(c.nhs_name || '')}${lines.length > 1 ? `<div class="nhs-lines">${lines.map((l) => `<div>${esc(l.name)}: ${fmtMoney(l.actual)} מתוך ${fmtMoney(l.budget)}</div>`).join('')}</div>` : ''}</td>`}
+          ${compact ? '' : `<td>${esc(c.nhs_name || '')}${lines.length > 1 ? `<div class="nhs-lines">${lines.map((l) => `<div><span class="nl-n">${esc(l.name)}</span><span class="nl-a">${fmtMoney(l.actual)} מתוך ${fmtMoney(l.budget)}</span></div>`).join('')}</div>` : ''}</td>`}
           <td><span class="pill ${cls}">${lbl}</span></td>
           <td class="num">${fmtMoney(c.income_budget)}</td>
           <td class="num">${fmtMoney(c.income_actual)}<small class="muted"> ${pct(c.income_actual, c.income_budget)}%</small></td>

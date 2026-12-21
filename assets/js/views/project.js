@@ -30,7 +30,7 @@ export function renderProject(el, [id, tab = 'details']) {
   el.innerHTML = `
   <div class="crumbs"><a href="#/projects">פרויקטים</a> / ${cat ? esc(cat) : 'ללא קטגוריה'}</div>
   <div class="page-head proj-head">
-    <h1><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
+    <h1 class="${p.name.length > 120 ? 'name-xl' : p.name.length > 60 ? 'name-l' : ''}"><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
     <div class="head-actions">
       ${!ed ? '<span class="pill st-gray">צפייה בלבד</span>' : ''}
       ${canManageProjects() ? `<button class="btn btn-ghost-danger" data-act="del-project">${icon('trash', 16)} מחיקת פרויקט</button>` : ''}

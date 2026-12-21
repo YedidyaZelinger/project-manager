@@ -21,8 +21,8 @@ export const daysLeft = (iso) => (iso ? Math.round((new Date(iso + 'T00:00:00') 
 const bal = (r) => Math.max(0, Number(r.approved || 0) - Number(r.paid || 0));
 const pct = (a, b) => (Number(b) > 0 ? Math.round((Number(a) / Number(b)) * 100) : 0);
 const nf = new Intl.NumberFormat('he-IL');
-const ils = (v) => `₪${nf.format(Math.round(Number(v || 0)))}`;
-const short = (v) => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? `₪${(v / 1e6).toFixed(a >= 1e7 ? 0 : 1)} מ׳` : a >= 1e3 ? `₪${Math.round(v / 1e3)} א׳` : ils(v); };
+const ils = (v) => `\u2067\u2066${Math.round(Number(v || 0)).toLocaleString('en-US')}\u2069 ש״ח\u2069`;
+const short = (v) => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? `\u2067\u2066${(v / 1e6).toFixed(a >= 1e7 ? 0 : 1)}\u2069 מ׳ ש״ח\u2069` : a >= 1e3 ? `\u2067\u2066${Math.round(v / 1e3)}\u2069 א׳ ש״ח\u2069` : ils(v); };
 const normReq = (v) => String(v ?? '').trim().replace(/\.0+$/, '').replace(/^0+(?=\d)/, '');
 const stGroup = (s) => (ACTIVE.includes(s) ? 'active' : REJECT.includes(s) ? 'rejected' : PENDING.includes(s) ? 'pending' : /סגור|נסגר|הסתיים/.test(s || '') ? 'closed' : 'other');
 

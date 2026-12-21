@@ -12,8 +12,8 @@ export const parseAmount = (s) => { const x = Number(String(s ?? '').replace(/[^
 
 export const fmtMoneyShort = (v) => {
   const n = num(v);
-  if (Math.abs(n) >= 1e6) return '₪' + (n / 1e6).toLocaleString('he-IL', { maximumFractionDigits: 1 }) + 'M';
-  if (Math.abs(n) >= 1e3) return '₪' + (n / 1e3).toLocaleString('he-IL', { maximumFractionDigits: 0 }) + 'K';
+  if (Math.abs(n) >= 1e6) return '\u2067\u2066' + (n / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '\u2069 מ׳ ש״ח\u2069';
+  if (Math.abs(n) >= 1e3) return '\u2067\u2066' + Math.round(n / 1e3).toLocaleString('en-US') + '\u2069 א׳ ש״ח\u2069';
   return fmtMoney(n);
 };
 

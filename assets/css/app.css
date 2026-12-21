@@ -1063,3 +1063,62 @@ textarea.inl.autogrow.ltr{word-break:normal;overflow-wrap:anywhere}
 .auth-tbl td > textarea.inl.autogrow.ltr{width:12.5ch}
 .auth-tbl td:nth-child(1) > textarea.inl.autogrow{min-width:86px}
 .auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:108px}
+
+/* ===== סבב ליטוש 2: שמות ארוכים, טבלאות, תקציב ===== */
+/* שם פרויקט ארוך: מקוצר לשתי שורות ברשימות וטבלאות (המלא מופיע במעבר עכבר) */
+.tbl a[href^="#/project/"],.act-ph a,.my-meta a,.my-side .mp-name,.order-item a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc-top b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.proj-head h1.name-l{font-size:22px;line-height:1.35}
+.proj-head h1.name-xl{font-size:19px;line-height:1.4;font-weight:700}
+/* טבלאות משימות: עמודת המשימה רחבה, עמודת הפרויקט מוגבלת */
+.tbl td:has(> a[href^="#/project/"]){max-width:240px;min-width:140px}
+.tbl:not(.auth-tbl) td:first-child:has(> textarea.autogrow){min-width:220px}
+/* טבלת הרשאות: מקור + תיאור בתא אחד, מרכב"ה + תקנה בתא אחד */
+.auth-tbl .src-cell{min-width:190px}
+.auth-tbl .src-cell textarea.src-in{font-weight:600}
+.auth-tbl .src-cell textarea.desc-in{font-size:12.5px;color:var(--ink2);min-height:28px;padding-top:3px;padding-bottom:3px}
+.auth-tbl td:nth-child(1) > textarea.inl.autogrow,.auth-tbl td:nth-child(2) > textarea.inl.autogrow{min-width:0}
+.auth-tbl .mk-cell{min-width:150px}
+.mk-line{display:flex;align-items:center;gap:4px}
+.mk-lbl{font-size:11px;color:var(--muted);min-width:40px;white-space:nowrap}
+.mk-line .inl{flex:1;min-width:0;font-size:13px}
+.mk-line textarea.reg-in{width:auto!important;max-width:none}
+.mk-cell .mk-badge{margin:2px 44px 4px 0}
+.mk-cell .btn-xs{padding:3px 6px}
+/* ביצוע לפי הנה"ח: עמודת השם רחבה, שורות פירוט מסודרות */
+.nhs-tbl td:nth-child(2){min-width:260px;max-width:380px}
+.nhs-lines{margin-top:4px;display:flex;flex-direction:column;gap:2px}
+.nhs-lines > div{display:flex;flex-wrap:wrap;gap:0 8px;font-size:12px;color:var(--ink2);line-height:1.45}
+.nl-n{flex:1 1 160px}
+.nl-a{white-space:nowrap;color:var(--muted)}
+.my-projects li a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nhs-tbl td:nth-child(2){min-width:200px;max-width:300px}
+.nhs-tbl td.num{font-size:13.5px;min-width:0}
+.nhs-tbl td,.nhs-tbl th{padding-left:6px;padding-right:6px}
+.nhs-tbl td.num small{display:block}
+/* מסכי מחשב צרים (1280) */
+.tbl th{min-width:0}
+.grid-2 .tbl td{min-width:60px}
+.grid-2 .tbl td:first-child{min-width:110px}
+.grid-2 .tbl td:has(> a[href^="#/project/"]){min-width:110px;max-width:200px}
+.auth-tbl .src-cell{min-width:165px}
+.auth-tbl .mk-cell{min-width:138px}
+@media (max-width:1300px){
+  .nhs-tbl td:nth-child(2){min-width:170px}
+  .nhs-tbl td.num{font-size:13px}
+  .tbl td,.tbl th{padding-left:5px;padding-right:5px}
+}
+.mk-line .inl{flex:1 1 0}
+.mk-line textarea.reg-in{width:100%!important}
+.mk-line input.code-in{flex:1 1 0;width:auto!important}
+@media (max-width:1300px){ .tbl td.nowrap:has(.btn){white-space:normal} .tbl td.nowrap:has(.btn) .btn{margin:2px 0} }
+.auth-tbl .mk-cell{width:150px;max-width:175px}
+.auth-tbl td.src-cell{min-width:170px}
+/* דשבורד: כרטיס עם טבלה מקבל יותר רוחב מהכרטיס שלידו; במסך צר – אחד מתחת לשני */
+@media (min-width:1181px){
+.grid-2:has(> .card:first-child .tbl):not(:has(> .card:last-child .tbl)){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.grid-2:has(> .card:first-child .tbl):has(> .card:last-child .tbl){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+}
+@media (max-width:1180px){ .grid-2:has(.tbl){grid-template-columns:1fr} }
+.grid-2 .tbl td:nth-child(2){min-width:100px}
+.tbl td.late-txt,.tbl td .late-txt{white-space:nowrap}
