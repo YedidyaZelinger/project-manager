@@ -1,5 +1,5 @@
 // מסך פרויקט בודד
-import { rows, get, remove, canEditAll, canEditProject, canMeet, canManageProjects } from '../api.js';
+import { rows, get, remove, update, isAdmin, canEditAll, canEditProject, canMeet, canManageProjects } from '../api.js';
 import { esc, fmtDate, HEALTH } from '../util.js';
 import { projectSummary, catNames } from '../model.js';
 import { icon, confirmBox, toast, toastErr, emptyState } from '../ui.js';
@@ -32,6 +32,7 @@ export function renderProject(el, [id, tab = 'details']) {
   <div class="page-head proj-head">
     <h1 class="${p.name.length > 120 ? 'name-xl' : p.name.length > 60 ? 'name-l' : ''}"><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${esc(p.name)}</h1>
     <div class="head-actions">
+      ${isAdmin() ? `<button class="btn strat-btn ${p.is_strategic ? 'on' : ''}" data-act="strategic" title="${p.is_strategic ? 'לחיצה מסירה את הסימון' : 'סימון הפרויקט כאסטרטגי (רק מנהל המערכת)'}">${p.is_strategic ? '★ פרויקט אסטרטגי' : '☆ סימון כאסטרטגי'}</button>` : p.is_strategic ? '<span class="pill st-strat">★ פרויקט אסטרטגי</span>' : ''}
       ${!ed ? '<span class="pill st-gray">צפייה בלבד</span>' : ''}
       ${canManageProjects() ? `<button class="btn btn-ghost-danger" data-act="del-project">${icon('trash', 16)} מחיקת פרויקט</button>` : ''}
     </div>
@@ -48,6 +49,10 @@ export function renderProject(el, [id, tab = 'details']) {
   const sd = el.querySelector('#showDone');
   if (sd) sd.onchange = () => { showDone = sd.checked; renderProject(el, [id, tab]); };
   el.onclick = async (e) => {
+    if (e.target.closest('[data-act="strategic"]')) {
+      try { await update('projects', p.id, { is_strategic: !p.is_strategic }); toast(p.is_strategic ? 'הפרויקט סומן כאסטרטגי' : 'הסימון כאסטרטגי הוסר'); renderProject(el, [id, tab]); } catch (err) { toastErr(err); }
+      return;
+    }
     if (e.target.closest('[data-act="del-project"]')) {
       if (await confirmBox(`למחוק את הפרויקט "${p.name}" כולל כל ההרשאות, אבני הדרך והמשימות שלו? לא ניתן לבטל פעולה זו.`, { okLabel: 'מחיקה' })) {
         try { await remove('projects', p.id); toast('הפרויקט נמחק'); location.hash = '#/projects'; } catch (err) { toastErr(err); }

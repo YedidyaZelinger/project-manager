@@ -1094,3 +1094,12 @@ input.inl[type=date].is-empty:not(:focus){color:#cbd5e1}
 .tbl td.n .money-in .inl{padding-left:1px}
 /* מיצוי תקציבים: אותו יישור כמו בשאר הטבלאות הכספיות */
 .mk-tbl th.n,.mk-tbl td.n{text-align:right;direction:rtl}
+/* פרויקט אסטרטגי */
+.strat-star{color:#d97706;font-size:1.05em;margin-left:4px}
+.strat-btn{border-color:#fcd34d;color:#92400e;background:#fffbeb}
+.strat-btn:hover{background:#fef3c7}
+.strat-btn.on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.strat-btn.on:hover{background:#d97706}
+.pill.st-strat{background:#fef3c7;color:#92400e}
+.pv-chip[data-quick="strategic"]{border-color:#fcd34d;color:#92400e}
+.pv-chip[data-quick="strategic"].on{background:#f59e0b;border-color:#f59e0b;color:#fff}

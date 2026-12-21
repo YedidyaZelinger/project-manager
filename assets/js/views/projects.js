@@ -25,7 +25,7 @@ const SORTS = {
 };
 const GROUPS = { cat: 'קיבוץ לפי קטגוריה', none: 'בלי קיבוץ', manager: 'קיבוץ לפי מנהל', health: 'קיבוץ לפי מצב', status: 'קיבוץ לפי סטטוס' };
 const QUICK = [
-  ['mine', 'הפרויקטים שלי'], ['late', 'עם איחורים'], ['expiring', 'תוקף הרשאה קרוב'],
+  ['strategic', '★ אסטרטגיים'], ['mine', 'הפרויקטים שלי'], ['late', 'עם איחורים'], ['expiring', 'תוקף הרשאה קרוב'],
   ['nomgr', 'ללא מנהל'], ['nocode', 'ללא תב״ר'], ['stale', 'לא עודכנו 30 יום'],
 ];
 const openDate = (p) => p.open_date || String(p.created_at || '').slice(0, 10) || '';
@@ -49,6 +49,7 @@ export function renderProjects(el) {
     if (filters.apv === 'both' && !(p.plenary_status !== 'pending' && p.supervisor_status !== 'pending')) return false;
     if (filters.cat && (filters.cat === 'none' ? catsOf(p).length : !hasCat(p, filters.cat))) return false;
     switch (filters.quick) {
+      case 'strategic': if (!p.is_strategic) return false; break;
       case 'mine': if (!(mine.includes(p.manager_contact_id) || (p.team_ids || []).some((t) => mine.includes(t)))) return false; break;
       case 'late': { const s = sum(p); if (!(s.lateTasks + s.lateMilestones)) return false; break; }
       case 'expiring': if (!sum(p).expiring) return false; break;
@@ -148,7 +149,7 @@ export function renderProjects(el) {
 function tableHtml(items, sum) {
   return `<div class="tbl-wrap"><table class="tbl proj-tbl"><thead><tr><th>פרויקט</th><th>תב״ר</th><th>מנהל</th><th>סטטוס</th><th>נפתח</th><th>התקדמות</th><th>מאושר</th><th>התקבל</th><th>משימות</th><th>אבן הדרך הבאה</th><th>אישורים</th></tr></thead><tbody>
   ${items.map((p) => { const s = sum(p); const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code);
-    return `<tr data-href="#/project/${p.id}"><td><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span><a href="#/project/${p.id}">${esc(p.name)}</a></td>
+    return `<tr data-href="#/project/${p.id}"><td><span class="dot h-${p.health}" title="${HEALTH[p.health]}"></span>${p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span>' : ''}<a href="#/project/${p.id}">${esc(p.name)}</a></td>
       <td>${esc(codes.join(', ') || '—')}</td><td>${esc(contactName(p.manager_contact_id) || '—')}</td><td>${PROJECT_STATUS[p.status] || ''}</td>
       <td>${openDate(p) ? fmtDate(openDate(p)) : '—'}</td>
       <td>${s.progress == null ? '—' : `<div class="mini-prog"><i style="width:${s.progress}%"></i></div> ${s.progress}%`}</td>
@@ -161,7 +162,7 @@ function tableHtml(items, sum) {
 function card(p, s = projectSummary(p)) {
   const codes = rows('budget_codes').filter((b) => b.project_id === p.id).map((b) => b.code);
   return `<a class="proj-card h-border-${p.health}" href="#/project/${p.id}">
-    <div class="pc-top"><b>${esc(p.name)}</b><span class="pill ${p.status === 'active' ? 'st-blue' : 'st-gray'}">${PROJECT_STATUS[p.status]}</span></div>
+    <div class="pc-top"><b>${p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span> ' : ''}${esc(p.name)}</b><span class="pill ${p.status === 'active' ? 'st-blue' : 'st-gray'}">${PROJECT_STATUS[p.status]}</span></div>
     ${catsOf(p).length > 1 ? `<div class="pc-cats">${catsOf(p).map((c) => `<span class="cat-tag" style="--c:${esc(c.color)}">${esc(c.name)}</span>`).join('')}</div>` : ''}
     <div class="pc-meta">${esc(contactName(p.manager_contact_id) || 'ללא מנהל')}${codes.length ? ` · תב״ר ${esc(codes.join(', '))}` : ''}${openDate(p) ? ` · נפתח ${fmtDate(openDate(p))}` : ''}</div>
     <div class="pc-prog"><div class="mini-prog"><i style="width:${s.progress || 0}%"></i></div><span>${s.progress == null ? 'אין אבני דרך' : s.progress + '%'}</span></div>

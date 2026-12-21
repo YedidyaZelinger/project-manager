@@ -32,7 +32,7 @@ export function meetingForm(m = null) {
       { name: 'start_time', label: 'משעה', type: 'time', value: fmtTime(m?.start_time) },
       { name: 'end_time', label: 'עד שעה', type: 'time', value: fmtTime(m?.end_time) },
       { name: 'participant_ids', label: 'משתתפים', type: 'multiselect', options: sortedContacts().map((c) => ({ value: c.id, label: c.name + (c.title ? ` (${c.title})` : '') + (c.is_core ? ' ★' : '') })), value: m?.participant_ids || coreContacts().map((c) => c.id), help: '★ = צוות קבוע. "סידור אוטומטי לפי צוותים" מסמן גם את אנשי הצוות של הפרויקטים' },
-      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: projLabel(p), sub: catNames(p), groups: p.category_ids || [], people: projectPeople(p) })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })), names: Object.fromEntries(rows('contacts').map((c) => [c.id, c.name])), core: coreContacts().map((c) => c.id) },
+      { name: 'agenda', label: 'סדר היום: פרויקטים לדיון, זמנים והפסקות', type: 'order', agenda: true, options: sortedProjects().filter((p) => !['done', 'cancelled'].includes(p.status) || m?.project_ids?.includes(p.id)).map((p) => ({ value: p.id, label: (p.is_strategic ? '★ ' : '') + projLabel(p), sub: catNames(p), strategic: !!p.is_strategic, groups: p.category_ids || [], people: projectPeople(p) })), value: m ? getAgenda(m) : [], groups: sortedCategories().map((c) => ({ id: c.id, name: c.name, color: c.color })), names: Object.fromEntries(rows('contacts').map((c) => [c.id, c.name])), core: coreContacts().map((c) => c.id) },
     ],
     submitLabel: m ? 'שמירה' : 'יצירת ישיבה',
     onSubmit: async (v) => {
@@ -76,7 +76,7 @@ export function renderMeeting(el, [id]) {
         if (it.type === 'break') return `<li class="agenda-break">☕ ${esc(it.label || 'הפסקה')} <span class="muted">· ${it.minutes} דק׳${it.from ? ` · ${it.from}–${it.to}` : ''}</span>${it.note ? `<div class="order-note">${esc(it.note)}</div>` : ''}</li>`;
         const p = it.project; const s = projectSummary(p);
         const n = rows('meeting_notes').find((x) => x.meeting_id === m.id && x.project_id === p.id);
-        return `<li value="${++num}"><a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>${n?.skipped ? ' <span class="pill st-gray">לא נדון</span>' : ''}
+        return `<li value="${++num}">${p.is_strategic ? '<span class="strat-star" title="פרויקט אסטרטגי">★</span> ' : ''}<a href="#/project/${p.id}">${esc(p.name)}</a> <span class="dot h-${p.health}"></span>${n?.skipped ? ' <span class="pill st-gray">לא נדון</span>' : ''}
           <div class="muted">${esc(peopleNames(p) || 'הצוות הקבוע בלבד')} · ${s.openTasks} משימות פתוחות${it.minutes ? ` · ${it.minutes} דק׳` : ''}${it.from ? ` · ${it.from}–${it.to}` : ''}</div>
           ${m.status === 'closed' && n && (n.notes || n.decisions) ? `<div class="agenda-notes">${n.notes ? `<div><b>דיון:</b> ${esc(n.notes)}</div>` : ''}${n.decisions ? `<div><b>החלטות:</b> ${esc(n.decisions)}</div>` : ''}</div>` : ''}
         </li>`;

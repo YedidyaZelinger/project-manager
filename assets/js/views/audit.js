@@ -22,7 +22,7 @@ export const FIELD = {
   amount_received: 'התקבל', expiry_date: 'תוקף', merkava_number: 'מס׳ מרכב״ה', regulation_number: 'מס׳ תקנה', code: 'מספר תב״ר',
   nhs_name: 'שם בהנה״ח', nhs_status: 'מצב בהנה״ח', income_budget: 'תקציב הכנסות', income_actual: 'הכנסות בפועל', expense_budget: 'תקציב הוצאות',
   expense_actual: 'הוצאות בפועל', reserved: 'שריון', balance: 'יתרה', income_lines: 'פירוט הכנסות', color: 'צבע', email: 'מייל', phone: 'טלפון',
-  user_id: 'משתמש מקושר', is_core: 'צוות קבוע', subject: 'נושא', meeting_date: 'מועד', start_time: 'משעה', end_time: 'עד שעה', location: 'מקום',
+  user_id: 'משתמש מקושר', is_core: 'צוות קבוע', is_strategic: 'פרויקט אסטרטגי', subject: 'נושא', meeting_date: 'מועד', start_time: 'משעה', end_time: 'עד שעה', location: 'מקום',
   participant_ids: 'משתתפים', project_ids: 'פרויקטים בישיבה', agenda: 'סדר יום', general_notes: 'הערות כלליות', closed_at: 'נסגרה',
   meeting_id: 'ישיבה', decisions: 'החלטות', skipped: 'לא נדון', username: 'שם משתמש', full_name: 'שם מלא', role: 'הרשאה', active: 'פעיל',
   must_change_password: 'חובת החלפת סיסמה', pending: 'ממתין לאישור', job_title: 'תפקיד', requested_at: 'בקשה', can_import_nhs: 'ייבוא הנה״ח',

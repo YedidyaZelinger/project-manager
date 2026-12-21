@@ -141,6 +141,7 @@ function fieldHtml(f) {
       input = `<div class="order-field ${f.agenda ? 'agenda' : ''}" data-name="${f.name}" data-names="${esc(JSON.stringify(f.names || {}))}" data-core="${esc((f.core || []).join(' '))}">
         <div class="order-bulk">
           <button type="button" class="btn btn-sm" data-bulk="all">הוספת כל הפרויקטים</button>
+          ${(f.options || []).some((o) => o.strategic) ? `<button type="button" class="btn btn-sm strat-btn" data-bulk="strategic" title="סדר היום יכלול רק את הפרויקטים שסומנו כאסטרטגיים">★ רק הפרויקטים האסטרטגיים</button>` : ''}
           ${f.agenda ? `<button type="button" class="btn btn-sm" data-bulk="break">☕ הוספת הפסקה</button>` : ''}
           ${f.agenda && f.names ? `<button type="button" class="btn btn-sm btn-accent" data-bulk="arrange" title="קיבוץ פרויקטים עם אותם אנשי צוות, והפסקה בכל החלפת משתתפים">${icon('users', 14)} סידור אוטומטי לפי צוותים</button>` : ''}
           <button type="button" class="btn btn-sm" data-bulk="clear">ניקוי הרשימה</button>
@@ -148,7 +149,7 @@ function fieldHtml(f) {
         ${(f.groups || []).length ? `<div class="order-groups"><span class="muted">הוספה לפי קטגוריה:</span>${f.groups.map((g) => `<button type="button" class="cat-tag grp-btn" style="--c:${esc(g.color || '#64748b')}" data-group="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>` : ''}
         <div class="order-add">
           <input type="search" class="order-search" placeholder="או חיפוש והוספה של פרויקט בודד…">
-          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" data-people="${esc((o.people || []).join(' '))}" ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
+          <div class="order-pool">${(f.options || []).map((o) => `<button type="button" class="pool-item" data-value="${esc(o.value)}" data-groups="${esc((o.groups || []).join(' '))}" data-people="${esc((o.people || []).join(' '))}"${o.strategic ? ' data-strategic="1"' : ''} ${chosenIds.has(String(o.value)) ? 'hidden' : ''}><span class="pool-name">${esc(o.label)}</span>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}<span class="pool-plus">+</span></button>`).join('')}
             <div class="pool-empty muted" hidden>לא נמצאו פרויקטים</div></div>
         </div>
         <div class="order-head">סדר ${f.agenda ? 'הדיון' : 'ההצגה'} · נבחרו <b class="order-count">${chosenIds.size}</b> פרויקטים (אפשר לשנות סדר בחיצים)
@@ -299,15 +300,18 @@ function wireOrderFields(root) {
       if (mode === 'split') { autoSplit(true); schedule(); return; }
       if (mode === 'arrange') { arrange(); return; }
       if (mode === 'break') { list.insertAdjacentHTML('beforeend', orderItem({ type: 'break', minutes: 10, label: 'הפסקה' }, true)); refresh(); list.lastElementChild.scrollIntoView({ block: 'nearest' }); return; }
+      if (mode === 'strategic') { list.querySelectorAll(':scope > li[data-type="project"]').forEach((li) => li.remove()); refresh(); }
       const chosen = new Set([...list.children].map((li) => li.dataset.value));
       let n = 0;
       pool.querySelectorAll('.pool-item').forEach((b) => {
         if (chosen.has(b.dataset.value)) return;
         if (grp && !b.dataset.groups.split(' ').includes(grp.dataset.group)) return;
+        if (mode === 'strategic' && !b.dataset.strategic) return;
         add(b); n++;
       });
       refresh();
       if (grp && !n) toast('כל הפרויקטים בקטגוריה כבר ברשימה');
+      if (mode === 'strategic') toast(n ? `סדר היום כולל עכשיו ${n} פרויקטים אסטרטגיים` : 'אין פרויקטים פעילים שמסומנים כאסטרטגיים');
     });
     list.onclick = (e) => {
       const li = e.target.closest('li'); if (!li) return;
@@ -523,11 +527,12 @@ let __fitSpan = null;
 export function fitInput(el) {
   if (typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content') && el.closest('.tbl')) return; // CSS מטפל
   const cs = getComputedStyle(el);
-  if (!__fitSpan) { __fitSpan = document.createElement('span'); __fitSpan.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0'; document.body.appendChild(__fitSpan); }
+  if (!__fitSpan) { __fitSpan = document.createElement('span'); __fitSpan.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre;z-index:-1'; document.body.appendChild(__fitSpan); }
   ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'fontVariantNumeric'].forEach((k) => { __fitSpan.style[k] = cs[k]; });
   __fitSpan.textContent = el.value || el.placeholder || '0';
   const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
   el.style.width = Math.ceil(__fitSpan.getBoundingClientRect().width + pad + 2) + 'px';
+  __fitSpan.textContent = '';
 }
 // תאריך ריק: בלי "dd/mm/yyyy" בולט – מוצג בצבע חלש
 const markDate = (el) => el.classList.toggle('is-empty', !el.value);
